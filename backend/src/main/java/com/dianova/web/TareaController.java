@@ -1,6 +1,8 @@
 package com.dianova.web;
 
+import com.dianova.dto.NotificacionDtos;
 import com.dianova.dto.PaginaDto;
+import com.dianova.service.notificacion.RecordatorioService;
 import com.dianova.dto.TareaDtos;
 import com.dianova.service.TareaService;
 import jakarta.validation.Valid;
@@ -30,9 +32,11 @@ import java.util.List;
 public class TareaController {
 
     private final TareaService tareas;
+    private final RecordatorioService recordatorios;
 
-    public TareaController(TareaService tareas) {
+    public TareaController(TareaService tareas, RecordatorioService recordatorios) {
         this.tareas = tareas;
+        this.recordatorios = recordatorios;
     }
 
     /**
@@ -88,6 +92,17 @@ public class TareaController {
             @PathVariable Long id,
             @Valid @RequestBody TareaDtos.CompletadaRequest peticion) {
         return tareas.cambiarCompletada(id, peticion.completada());
+    }
+
+    /**
+     * Envia un recordatorio REAL de la tarea por correo, SMS o WhatsApp.
+     * Body: {"canal": "WHATSAPP"}. 503 si el proveedor rechaza el envio.
+     */
+    @PostMapping("/{id}/recordatorio")
+    public NotificacionDtos.NotificacionDto recordatorio(
+            @PathVariable Long id,
+            @Valid @RequestBody NotificacionDtos.RecordatorioRequest peticion) {
+        return recordatorios.recordar(id, peticion.canal());
     }
 
     @DeleteMapping("/{id}")

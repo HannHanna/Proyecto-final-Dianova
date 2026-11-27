@@ -7,6 +7,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -109,11 +112,28 @@ public class GlobalExceptionHandler {
 
     // ---------------- 404 ----------------
 
-    @ExceptionHandler({RecursoNoEncontradoException.class, NoHandlerFoundException.class})
+    @ExceptionHandler({RecursoNoEncontradoException.class, NoHandlerFoundException.class,
+            NoResourceFoundException.class})
     public ResponseEntity<ErrorApi> noEncontrado(Exception ex, HttpServletRequest peticion) {
         return respuesta(HttpStatus.NOT_FOUND,
                 ex instanceof RecursoNoEncontradoException ? ex.getMessage() : "Ruta no encontrada",
                 peticion, null);
+    }
+
+    // ---------------- 405 y 415 ----------------
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorApi> metodo(HttpRequestMethodNotSupportedException ex,
+                                           HttpServletRequest peticion) {
+        return respuesta(HttpStatus.METHOD_NOT_ALLOWED,
+                "El metodo " + ex.getMethod() + " no esta permitido en esta ruta", peticion, null);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorApi> tipoContenido(HttpMediaTypeNotSupportedException ex,
+                                                  HttpServletRequest peticion) {
+        return respuesta(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "El cuerpo debe enviarse como application/json", peticion, null);
     }
 
     // ---------------- 422: regla de negocio ----------------
@@ -136,6 +156,14 @@ public class GlobalExceptionHandler {
         log.warn("Violacion de integridad en {}: {}", peticion.getRequestURI(), ex.getMostSpecificCause().getMessage());
         return respuesta(HttpStatus.UNPROCESSABLE_ENTITY,
                 "La operacion rompe una restriccion de la base de datos", peticion, null);
+    }
+
+    // ---------------- 503: correo o Twilio no disponibles ----------------
+
+    @ExceptionHandler(ServicioExternoException.class)
+    public ResponseEntity<ErrorApi> externo(ServicioExternoException ex, HttpServletRequest peticion) {
+        log.warn("Fallo un servicio externo en {}: {}", peticion.getRequestURI(), ex.getMessage());
+        return respuesta(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), peticion, null);
     }
 
     // ---------------- 500 ----------------

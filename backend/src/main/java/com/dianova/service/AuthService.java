@@ -12,6 +12,8 @@ import com.dianova.repository.UsuarioRepository;
 import com.dianova.security.Actual;
 import com.dianova.security.JwtService;
 import com.dianova.security.UsuarioPrincipal;
+import com.dianova.service.notificacion.AvisoEvento;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -34,19 +36,22 @@ public class AuthService {
     private final JwtService jwt;
     private final AuthenticationManager autenticador;
     private final DianovaProperties propiedades;
+    private final ApplicationEventPublisher eventos;
 
     public AuthService(UsuarioRepository usuarios,
                        RolRepository roles,
                        PasswordEncoder encoder,
                        JwtService jwt,
                        AuthenticationManager autenticador,
-                       DianovaProperties propiedades) {
+                       DianovaProperties propiedades,
+                       ApplicationEventPublisher eventos) {
         this.usuarios = usuarios;
         this.roles = roles;
         this.encoder = encoder;
         this.jwt = jwt;
         this.autenticador = autenticador;
         this.propiedades = propiedades;
+        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +59,8 @@ public class AuthService {
         // Lanza BadCredentialsException (401) o DisabledException (401);
         // el @ControllerAdvice las convierte en JSON.
         Authentication autenticacion = autenticador.authenticate(
-                new UsernamePasswordAuthenticationToken(peticion.correo(), peticion.contrasena()));
+                new UsernamePasswordAuthenticationToken(
+                        peticion.correo().trim().toLowerCase(), peticion.contrasena()));
 
         UsuarioPrincipal principal = (UsuarioPrincipal) autenticacion.getPrincipal();
         Usuario usuario = usuarios.findWithRolById(principal.getId())
@@ -86,6 +92,8 @@ public class AuthService {
         usuario.setActivo(true);
 
         Usuario guardado = usuarios.save(usuario);
+        // Correo + WhatsApp de bienvenida, despues del commit y en otro hilo.
+        eventos.publishEvent(AvisoEvento.bienvenida(guardado.getId()));
 
         return AuthDtos.TokenRespuesta.de(
                 jwt.emitir(UsuarioPrincipal.de(guardado)),
@@ -131,9 +139,10 @@ public class AuthService {
                 LocalDateTime.now().plusMinutes(propiedades.getAuth().getMinutosTokenRecuperacion()));
         usuarios.save(usuario);
 
-        // TODO (bloque de comunicacion): enviar el token por correo con
-        // JavaMailSender apuntando a Postfix en el VPS. Hasta entonces se
-        // devuelve aqui solo si la bandera esta activada.
+        // El enlace sale por correo (JavaMailSender -> Postfix) y un SMS avisa
+        // de la solicitud. Solo en desarrollo, con la bandera activada, el
+        // token tambien viaja en la respuesta.
+        eventos.publishEvent(AvisoEvento.recuperacion(usuario.getId(), token));
         String tokenDemo = propiedades.getAuth().isExponerTokenRecuperacion() ? token : null;
         return new AuthDtos.RecuperarRespuesta(mensaje, tokenDemo);
     }
@@ -155,6 +164,7 @@ public class AuthService {
         // Cambiar la contrasena cierra las sesiones abiertas.
         usuario.revocarSesiones();
         usuarios.save(usuario);
+        eventos.publishEvent(AvisoEvento.contrasenaCambiada(usuario.getId()));
 
         return new AuthDtos.MensajeRespuesta("Contrasena actualizada: inicia sesion de nuevo");
     }

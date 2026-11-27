@@ -33,7 +33,7 @@ spring.data.web.pageable.max-page-size=50
 
 # ---------- JWT ----------
 # Genera el secreto con: openssl rand -base64 48
-dianova.jwt.secreto=gY3uE1KOZtO/pmmvDHtXAc24+AKvhiyyDMe0tXO95HxQcmR/gCJ3ve6m5/ko+VoQ
+dianova.jwt.secreto=CAMBIAR_SECRETO_BASE64_DE_AL_MENOS_32_BYTES
 dianova.jwt.expiracion-minutos=120
 dianova.jwt.emisor=dianova
 
@@ -46,3 +46,29 @@ dianova.auth.exponer-token-recuperacion=true
 
 # ---------- CORS (frontend de Vite en desarrollo) ----------
 dianova.cors.origenes=http://localhost:5173,http://127.0.0.1:5173
+
+# ---------- Comunicacion con el usuario ----------
+# URL publica del frontend: con ella se arma el enlace de recuperacion.
+dianova.notificaciones.frontend-url=http://localhost:5173
+
+# Correo: JavaMailSender apuntando al Postfix del propio VPS (sin SendGrid/Mailgun).
+# En local dejalo en false: el correo se registra como SIMULADO y no sale.
+dianova.notificaciones.correo.habilitado=false
+dianova.notificaciones.correo.remitente=no-reply@CAMBIAR_DOMINIO
+dianova.notificaciones.correo.nombre-remitente=Dianova
+spring.mail.host=localhost
+spring.mail.port=25
+spring.mail.properties.mail.smtp.auth=false
+spring.mail.properties.mail.smtp.starttls.enable=false
+
+# SMS y WhatsApp con Twilio. Credenciales en https://console.twilio.com
+dianova.notificaciones.twilio.habilitado=false
+dianova.notificaciones.twilio.account-sid=CAMBIAR_ACCOUNT_SID
+dianova.notificaciones.twilio.auth-token=CAMBIAR_AUTH_TOKEN
+dianova.notificaciones.twilio.numero-sms=+1CAMBIAR_NUMERO
+# Sandbox de WhatsApp de Twilio: +14155238886 (el destinatario debe enviar antes "join <codigo>")
+dianova.notificaciones.twilio.numero-whatsapp=+14155238886
+
+# Recordatorio diario de entregas (WhatsApp, o correo si no hay telefono)
+dianova.notificaciones.recordatorios.habilitado=false
+dianova.notificaciones.recordatorios.cron=0 0 8 * * *
