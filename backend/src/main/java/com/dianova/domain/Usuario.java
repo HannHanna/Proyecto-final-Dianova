@@ -39,6 +39,10 @@ public class Usuario {
     @Column(name = "telefono", length = 20)
     private String telefono;
 
+    /** Imagen de perfil. null = el frontend muestra el avatar por defecto. */
+    @Column(name = "avatar_url", length = 255)
+    private String avatarUrl;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "rol_id", nullable = false)
     private Rol rol;
@@ -95,6 +99,8 @@ public class Usuario {
     public void setContrasenaHash(String contrasenaHash) { this.contrasenaHash = contrasenaHash; }
     public String getTelefono() { return telefono; }
     public void setTelefono(String telefono) { this.telefono = telefono; }
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
     public Rol getRol() { return rol; }
     public void setRol(Rol rol) { this.rol = rol; }
     public boolean isActivo() { return activo; }

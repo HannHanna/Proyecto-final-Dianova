@@ -28,6 +28,7 @@ public final class UsuarioDtos {
             String nombreCompleto,
             String correo,
             String telefono,
+            String avatarUrl,
             String rol,
             boolean activo,
             LocalDateTime creadoEn
@@ -38,6 +39,7 @@ public final class UsuarioDtos {
                     usuario.getNombreCompleto(),
                     usuario.getCorreo(),
                     usuario.getTelefono(),
+                    usuario.getAvatarUrl(),
                     usuario.getRol().getNombre(),
                     usuario.isActivo(),
                     usuario.getCreadoEn());
