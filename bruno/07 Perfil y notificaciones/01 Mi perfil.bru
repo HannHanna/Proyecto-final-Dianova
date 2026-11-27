@@ -1,0 +1,26 @@
+meta {
+  name: 01 Mi perfil
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/perfil
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 200 con los datos de la navbar", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().correo).to.equal("ana.torres@alumno.mx");
+    expect(res.getBody()).to.have.property("avatarUrl");
+  });
+  test("nunca expone el hash", function() {
+    expect(res.getBody()).to.not.have.property("contrasenaHash");
+  });
+}

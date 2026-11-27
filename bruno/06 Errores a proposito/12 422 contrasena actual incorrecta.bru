@@ -1,0 +1,31 @@
+meta {
+  name: 12 422 contrasena actual incorrecta
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/perfil/contrasena
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "contrasenaActual": "NoEsLaMia#1",
+    "contrasenaNueva": "Nueva#2027",
+    "confirmacion": "Nueva#2027"
+  }
+}
+
+tests {
+  test("responde 422 sobre contrasenaActual", function() {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().detalles[0].campo).to.equal("contrasenaActual");
+  });
+}

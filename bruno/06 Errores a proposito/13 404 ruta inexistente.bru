@@ -1,0 +1,22 @@
+meta {
+  name: 13 404 ruta inexistente
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/no-existe
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 404 en JSON", function() {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().estado).to.equal(404);
+  });
+}

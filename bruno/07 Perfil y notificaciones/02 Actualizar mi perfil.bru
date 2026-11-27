@@ -1,0 +1,31 @@
+meta {
+  name: 02 Actualizar mi perfil
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/perfil
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombreCompleto": "Ana Sofia Torres",
+    "telefono": "+525512340004",
+    "avatarUrl": "https://api.dicebear.com/9.x/initials/svg?seed=Ana%20Torres"
+  }
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().telefono).to.equal("+525512340004");
+  });
+}

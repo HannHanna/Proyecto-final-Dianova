@@ -1,0 +1,37 @@
+meta {
+  name: 03 Recordatorio de tarea por WhatsApp
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/tareas/1/recordatorio
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "canal": "WHATSAPP"
+  }
+}
+
+tests {
+  test("responde 200 y queda en la bitacora", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().motivo).to.equal("RECORDATORIO");
+    expect(["ENVIADO", "SIMULADO"]).to.include(res.getBody().estado);
+  });
+}
+
+docs {
+  Envio REAL por Twilio cuando dianova.notificaciones.twilio.habilitado=true.
+  Con el canal apagado (desarrollo local) el estado es SIMULADO.
+  En el sandbox de WhatsApp el numero destino debe haber enviado antes
+  "join <codigo>" al +14155238886. Si Twilio rechaza el envio: 503.
+}

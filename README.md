@@ -5,7 +5,7 @@ Organizador academico: un estudiante registra sus **materias**, da de alta sus
 ve todo en un **calendario** que lee las fechas de entrega. Tres niveles de
 acceso: administrador, docente y estudiante.
 
-Este repositorio contiene, por ahora, **la base de datos y el backend**.
+Este repositorio contiene **la base de datos y el backend**; el frontend (React) se integra en `frontend/`.
 
 ## Tecnologias
 
@@ -17,6 +17,8 @@ Este repositorio contiene, por ahora, **la base de datos y el backend**.
 | Persistencia | Spring Data JPA / Hibernate |
 | Seguridad | Spring Security + JWT (HS256) + BCrypt |
 | Validacion | Bean Validation (Jakarta) |
+| Correo | JavaMailSender + Postfix propio en el VPS (SPF + DKIM) |
+| SMS y WhatsApp | API REST de Twilio |
 | Pruebas de API | Bruno |
 
 ---
@@ -32,6 +34,7 @@ erDiagram
     MATERIAS |o..o{ TAREAS : agrupa
     TAREAS ||--o{ TAREA_ETIQUETAS : etiquetada_en
     ETIQUETAS ||--o{ TAREA_ETIQUETAS : aplicada_en
+    USUARIOS ||--o{ NOTIFICACIONES : recibe
 
     ROLES {
         bigint id PK
@@ -43,6 +46,7 @@ erDiagram
         varchar correo UK
         varchar contrasena_hash "BCrypt coste 10"
         varchar telefono "E.164, para SMS y WhatsApp"
+        varchar avatar_url "Imagen de perfil, nullable"
         bigint rol_id FK
         boolean activo
         int token_version "El logout invalida los JWT previos"
@@ -75,6 +79,15 @@ erDiagram
         bigint tarea_id PK, FK
         bigint etiqueta_id PK, FK
     }
+    NOTIFICACIONES {
+        bigint id PK
+        bigint usuario_id FK
+        varchar canal "CORREO | SMS | WHATSAPP"
+        varchar motivo "BIENVENIDA | RECUPERACION | ..."
+        varchar destino
+        varchar estado "ENVIADO | FALLIDO | SIMULADO"
+        datetime creado_en
+    }
 ```
 
 ### Tablas y relaciones
@@ -87,11 +100,13 @@ erDiagram
 | 4 | `tareas` | Entidad central: titulo, descripcion, fecha de entrega, prioridad, estado. |
 | 5 | `etiquetas` | Catalogo simple de etiquetas. |
 | 6 | `tarea_etiquetas` | **Relacion muchos a muchos** entre tareas y etiquetas. |
+| 7 | `notificaciones` | Bitacora de cada correo, SMS y WhatsApp enviado por el sistema y su resultado. |
 
 - `roles` **1 : N** `usuarios` — `ON DELETE RESTRICT`: no se borra un rol en uso.
 - `usuarios` **1 : N** `materias` y **1 : N** `tareas` — `ON DELETE CASCADE`.
 - `materias` **1 : N** `tareas` — `ON DELETE SET NULL`: `materia_id` es nullable, una tarea puede no tener materia.
 - `tareas` **N : M** `etiquetas` via `tarea_etiquetas`, llave primaria compuesta `(tarea_id, etiqueta_id)`.
+- `usuarios` **1 : N** `notificaciones` — `ON DELETE CASCADE`.
 
 ### Decisiones de diseno
 
@@ -146,7 +161,7 @@ cp src/main/resources/application.properties.example src/main/resources/applicat
 #    edita: usuario y contrasena de MySQL, y dianova.jwt.secreto
 #    genera el secreto con:  openssl rand -base64 48
 
-# 3. Arrancar: Flyway aplica V1 y V2 en el primer arranque
+# 3. Arrancar: Flyway aplica V1, V2 y V3 en el primer arranque
 mvn spring-boot:run
 ```
 
@@ -162,6 +177,7 @@ curl http://localhost:8080/api/salud
 |---|---|
 | `V1__crear_esquema.sql` | Las 6 tablas, llaves foraneas, indices y 5 `CHECK`. |
 | `V2__datos_iniciales.sql` | Catalogos (roles, etiquetas) y datos de prueba. |
+| `V3__perfil_y_notificaciones.sql` | `usuarios.avatar_url`, tabla `notificaciones`, 4 etiquetas mas y 12 notificaciones de ejemplo. |
 
 Flyway lleva el control en la tabla `flyway_schema_history` y nunca repite una
 migracion ya aplicada. Para volver a empezar de cero: borra la base y vuelve a
@@ -199,8 +215,9 @@ Los demas estudiantes (`mariana.lopez@`, `diego.ramirez@`, `sofia.diaz@`,
 | `usuarios` | 12 (1 ADMIN, 2 DOCENTE, 9 ESTUDIANTE) |
 | `materias` | 14 |
 | `tareas` | 20 |
-| `etiquetas` | 6 |
+| `etiquetas` | 10 |
 | `tarea_etiquetas` | 35 |
+| `notificaciones` | 12 |
 
 ---
 
@@ -213,6 +230,9 @@ Los demas estudiantes (`mariana.lopez@`, `diego.ramirez@`, `sofia.diaz@`,
 | Materias | Las suyas; consulta las de cualquiera con `?usuarioId=` | Las suyas | Las suyas |
 | Tareas y calendario | Las suyas | Las suyas | Las suyas |
 | Resumen | Si | Si | Si |
+| Mi perfil y cambio de contrasena | Si | Si | Si |
+| Bitacora de notificaciones | Todas, filtro `?usuarioId=` | Solo las suyas | Solo las suyas |
+| Recordatorio por correo/SMS/WhatsApp | De sus tareas | De sus tareas | De sus tareas |
 
 Se aplica en dos capas: reglas por ruta en `SecurityConfig` (`SecurityFilterChain`)
 y `@PreAuthorize` en los metodos de `UsuarioController` y `RolController`.
@@ -235,6 +255,9 @@ Base: `http://localhost:8080/api`
 | `POST /auth/restablecer` | publico | Cambia la contrasena con ese token |
 | `POST /auth/logout` | autenticado | Invalida el token actual y los anteriores |
 | `GET /auth/yo` | autenticado | Datos del usuario del token |
+| `GET /perfil` | autenticado | Datos para la navbar: nombre, correo, `avatarUrl` (null = avatar por defecto) |
+| `PUT /perfil` | autenticado | Edita nombre, telefono y avatar |
+| `PUT /perfil/contrasena` | autenticado | Pide la actual; revoca los tokens anteriores y responde con uno **nuevo** |
 
 El token va en cada peticion protegida como `Authorization: Bearer <token>`.
 
@@ -251,6 +274,8 @@ El token va en cada peticion protegida como `Authorization: Bearer <token>`.
 | `PATCH /tareas/{id}/completada` | Marca o desmarca la tarea |
 | `GET /tareas/calendario?desde=&hasta=` | Tareas agrupadas por dia |
 | `GET /tareas/etiquetas` | Catalogo de etiquetas |
+| `POST /tareas/{id}/recordatorio` | Envia un recordatorio real. Body `{"canal":"CORREO"|"SMS"|"WHATSAPP"}` |
+| `GET /notificaciones` | Paginado. Filtros: `canal`, `estado`, `q`, `usuarioId` (solo ADMIN) |
 | `GET /resumen` | Contadores y proximas tareas |
 | `GET /usuarios` · `POST` · `GET/PUT/DELETE /usuarios/{id}` | Gestion de usuarios |
 | `GET /roles` | Catalogo de roles |
@@ -288,9 +313,11 @@ Todos salen en JSON con el codigo correcto, desde un unico `@ControllerAdvice`:
 | 400 | Peticion mal formada o campos invalidos (Bean Validation) |
 | 401 | Sin token, token vencido o revocado, credenciales incorrectas |
 | 403 | Token valido pero el rol no alcanza |
-| 404 | El recurso no existe, o no es del usuario autenticado |
+| 404 | El recurso no existe, no es del usuario autenticado, o la ruta no existe |
+| 405 / 415 | Metodo HTTP no permitido / cuerpo que no es JSON |
 | 422 | Peticion bien formada que rompe una regla del dominio |
 | 500 | Error inesperado (se registra en el log, no se expone el detalle) |
+| 503 | El servidor de correo o Twilio rechazo el envio (queda como `FALLIDO` en la bitacora) |
 
 ---
 
@@ -311,7 +338,8 @@ variables de entorno) y despues las demas carpetas.
 | `03 Tareas` | CRUD, filtros, paginacion y la relacion N:M con etiquetas |
 | `04 Usuarios (admin)` | Gestion de usuarios y catalogo de roles |
 | `05 Resumen y calendario` | Contadores, calendario y salud |
-| `06 Errores a proposito` | 400, 401 (x2), 403 (x2), 404 (x2) y 422 (x3) |
+| `06 Errores a proposito` | 400 (x3), 401 (x2), 403 (x2), 404 (x3) y 422 (x4) |
+| `07 Perfil y notificaciones` | Perfil, recordatorios por WhatsApp y SMS, bitacora del usuario y del admin |
 
 ### Base de datos con SQL
 
@@ -350,9 +378,59 @@ mysql -u root -p < database/respaldo_dianova.sql
 
 ---
 
+## Comunicacion con el usuario
+
+Todo aviso sale de `NotificacionService` y queda registrado en la tabla
+`notificaciones` con su resultado. Ninguno se manda a mano: los dispara una
+accion real del sistema.
+
+| Accion del sistema | Correo | SMS | WhatsApp |
+|---|---|---|---|
+| Registro de una cuenta (`POST /auth/registro`) | Bienvenida | | Bienvenida |
+| Recuperar contrasena (`POST /auth/recuperar`) | Enlace para restablecer | Alerta de la solicitud | |
+| Contrasena cambiada (restablecer o desde el perfil) | Aviso de seguridad | Aviso de seguridad | |
+| Boton "Recordarme" de una tarea (`POST /tareas/{id}/recordatorio`) | Segun el canal elegido | Segun el canal elegido | Segun el canal elegido |
+| Recordatorio automatico diario, 8:00 (`@Scheduled`) | Si no hay telefono | | Entregas de las proximas 24 h |
+
+- Los avisos de registro y contrasena se publican como evento y se envian
+  **despues del commit y en otro hilo** (`@TransactionalEventListener` +
+  `@Async`): la respuesta HTTP no espera al servidor de correo ni a Twilio.
+- Cada canal se enciende en `application.properties`. Apagado, el mensaje se
+  registra como `SIMULADO` y no sale: asi se desarrolla en local sin
+  credenciales.
+
+### Encenderlo en el VPS
+
+1. **Correo** — Postfix en el propio VPS, sin SendGrid ni Mailgun:
+   ```bash
+   sudo apt install postfix opendkim opendkim-tools    # "Internet Site", dominio del proyecto
+   ```
+   DNS del dominio: registro **SPF** `v=spf1 ip4:<IP_DEL_VPS> -all`, registro
+   **DKIM** con la llave publica que genera `opendkim-genkey`, y un registro
+   PTR (DNS inverso) apuntando al dominio. Despues, en `application.properties`:
+   ```properties
+   dianova.notificaciones.correo.habilitado=true
+   dianova.notificaciones.correo.remitente=no-reply@<dominio>
+   spring.mail.host=localhost
+   spring.mail.port=25
+   dianova.auth.exponer-token-recuperacion=false
+   dianova.notificaciones.frontend-url=https://<dominio>
+   ```
+2. **SMS y WhatsApp** — con las credenciales de la consola de Twilio:
+   ```properties
+   dianova.notificaciones.twilio.habilitado=true
+   dianova.notificaciones.twilio.account-sid=AC...
+   dianova.notificaciones.twilio.auth-token=...
+   dianova.notificaciones.twilio.numero-sms=+1...
+   dianova.notificaciones.twilio.numero-whatsapp=+14155238886
+   ```
+   En el sandbox de WhatsApp, cada numero que vaya a recibir mensajes debe
+   enviar antes `join <codigo>` al +14155238886. Con cuenta de prueba, Twilio
+   solo entrega SMS a numeros verificados en la consola.
+3. **Recordatorio diario**: `dianova.notificaciones.recordatorios.habilitado=true`.
+
 ## Pendientes
 
-- [ ] **Comunicacion**: correo real con Postfix + SPF/DKIM en el VPS y `JavaMailSender`; SMS y WhatsApp disparados por el sistema. Mientras no exista el correo, `POST /auth/recuperar` devuelve el token en la respuesta porque `dianova.auth.exponer-token-recuperacion=true`; **esa bandera debe quedar en `false`** cuando Postfix este configurado.
 - [ ] **Frontend** React + Vite.
-- [ ] **Despliegue** en el VPS: MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt.
+- [ ] **VPS**: Postfix con SPF/DKIM, credenciales de Twilio, MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt.
 - [ ] Enlaces del README: prototipo de Figma, tablero de GitHub Projects y URL del proyecto desplegado.

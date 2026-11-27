@@ -1,0 +1,33 @@
+meta {
+  name: 11 400 confirmacion de contrasena distinta
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/perfil/contrasena
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "contrasenaActual": "Alumno#2026",
+    "contrasenaNueva": "Nueva#2027",
+    "confirmacion": "Otra#2027"
+  }
+}
+
+tests {
+  test("responde 400", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("senala la confirmacion", function() {
+    expect(res.getBody().detalles[0].campo).to.equal("confirmacionCoincide");
+  });
+}

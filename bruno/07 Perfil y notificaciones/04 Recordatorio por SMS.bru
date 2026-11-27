@@ -1,0 +1,29 @@
+meta {
+  name: 04 Recordatorio por SMS
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/tareas/2/recordatorio
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "canal": "SMS"
+  }
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().canal).to.equal("SMS");
+  });
+}
