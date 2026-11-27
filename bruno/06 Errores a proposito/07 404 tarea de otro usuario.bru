@@ -1,0 +1,26 @@
+meta {
+  name: 07 404 tarea de otro usuario
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/tareas/18
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("no puede leer la tarea de otra persona: 404", function() {
+    expect(res.getStatus()).to.equal(404);
+  });
+}
+
+docs {
+  La tarea 18 pertenece a carlos.pena@alumno.mx. Se responde 404 y no 403
+  a proposito: asi no se revela que el recurso existe.
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 06 Eliminar tarea
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/tareas/{{tareaId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 204", function() {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

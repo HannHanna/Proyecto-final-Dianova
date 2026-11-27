@@ -1,0 +1,21 @@
+meta {
+  name: 08 Token revocado da 401
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/auth/yo
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenDocente}}
+}
+
+tests {
+  test("el token del logout ya no sirve: 401", function() {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

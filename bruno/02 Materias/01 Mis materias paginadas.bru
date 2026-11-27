@@ -1,0 +1,32 @@
+meta {
+  name: 01 Mis materias paginadas
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/materias?page=0&size=3&sort=nombre,asc
+  body: none
+  auth: none
+}
+
+params:query {
+  page: 0
+  size: 3
+  sort: nombre,asc
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("la paginacion la resuelve el servidor", function() {
+    expect(res.getBody().contenido.length).to.be.at.most(3);
+    expect(res.getBody().totalElementos).to.be.above(3);
+    expect(res.getBody().pagina).to.equal(0);
+  });
+}

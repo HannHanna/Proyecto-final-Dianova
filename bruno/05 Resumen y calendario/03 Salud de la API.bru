@@ -1,0 +1,18 @@
+meta {
+  name: 03 Salud de la API
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/salud
+  body: none
+  auth: none
+}
+
+tests {
+  test("endpoint publico, responde sin token", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().estado).to.equal("ok");
+  });
+}

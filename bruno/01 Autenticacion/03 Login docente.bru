@@ -1,0 +1,37 @@
+meta {
+  name: 03 Login docente
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "correo": "laura.mendoza@dianova.app",
+    "contrasena": "Docente#2026"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setEnvVar("tokenDocente", res.getBody().token);
+  }
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("el rol es DOCENTE", function() {
+    expect(res.getBody().usuario.rol).to.equal("DOCENTE");
+  });
+}

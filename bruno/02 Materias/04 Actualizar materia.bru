@@ -1,0 +1,31 @@
+meta {
+  name: 04 Actualizar materia
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/materias/{{materiaId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombre": "{{nombreMateria}}",
+    "profesor": "Profesor Actualizado",
+    "color": "#7B2D3B"
+  }
+}
+
+tests {
+  test("responde 200 con el cambio aplicado", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().profesor).to.equal("Profesor Actualizado");
+  });
+}

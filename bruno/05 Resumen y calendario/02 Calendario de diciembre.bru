@@ -1,0 +1,29 @@
+meta {
+  name: 02 Calendario de diciembre
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/tareas/calendario?desde=2026-12-01&hasta=2026-12-31
+  body: none
+  auth: none
+}
+
+params:query {
+  desde: 2026-12-01
+  hasta: 2026-12-31
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("agrupa las tareas por dia", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an("array");
+    expect(res.getBody()[0].dia).to.be.a("string");
+    expect(res.getBody()[0].total).to.be.above(0);
+  });
+}

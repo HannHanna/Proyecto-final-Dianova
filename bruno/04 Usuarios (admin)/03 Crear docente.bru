@@ -1,0 +1,43 @@
+meta {
+  name: 03 Crear docente
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/usuarios
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+  Content-Type: application/json
+}
+
+script:pre-request {
+  bru.setVar("correoDocente", "docente." + Date.now() + "@dianova.app");
+}
+
+body:json {
+  {
+    "nombreCompleto": "Docente Creado Por Admin",
+    "correo": "{{correoDocente}}",
+    "contrasena": "Docente#2026",
+    "telefono": "+525512348888",
+    "rol": "DOCENTE"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("usuarioId", res.getBody().id);
+  }
+}
+
+tests {
+  test("responde 201 con rol DOCENTE", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().rol).to.equal("DOCENTE");
+  });
+}

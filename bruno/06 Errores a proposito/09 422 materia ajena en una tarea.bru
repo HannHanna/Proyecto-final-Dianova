@@ -1,0 +1,36 @@
+meta {
+  name: 09 422 materia ajena en una tarea
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/tareas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "titulo": "Tarea con materia ajena",
+    "descripcion": "La materia 12 es de otro usuario",
+    "fechaEntrega": "2026-12-20T23:59:00",
+    "prioridad": "MEDIA",
+    "materiaId": 12,
+    "etiquetaIds": []
+  }
+}
+
+tests {
+  test("responde 422", function() {
+    expect(res.getStatus()).to.equal(422);
+  });
+  test("senala el campo materiaId", function() {
+    expect(res.getBody().detalles[0].campo).to.equal("materiaId");
+  });
+}

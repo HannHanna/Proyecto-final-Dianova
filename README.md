@@ -1,0 +1,358 @@
+# Dianova — API
+
+Organizador academico: un estudiante registra sus **materias**, da de alta sus
+**tareas** con fecha de entrega y prioridad, las etiqueta, filtra el listado y
+ve todo en un **calendario** que lee las fechas de entrega. Tres niveles de
+acceso: administrador, docente y estudiante.
+
+Este repositorio contiene, por ahora, **la base de datos y el backend**.
+
+## Tecnologias
+
+| Capa | Tecnologia |
+|---|---|
+| Base de datos | MySQL 8.0 (InnoDB, utf8mb4) |
+| Migraciones | Flyway |
+| Backend | Java 21 + Spring Boot 3.4 |
+| Persistencia | Spring Data JPA / Hibernate |
+| Seguridad | Spring Security + JWT (HS256) + BCrypt |
+| Validacion | Bean Validation (Jakarta) |
+| Pruebas de API | Bruno |
+
+---
+
+## Diagrama Entidad-Relacion
+
+```mermaid
+erDiagram
+    direction LR
+    ROLES ||--o{ USUARIOS : clasifica
+    USUARIOS ||--o{ MATERIAS : registra
+    USUARIOS ||--o{ TAREAS : crea
+    MATERIAS |o..o{ TAREAS : agrupa
+    TAREAS ||--o{ TAREA_ETIQUETAS : etiquetada_en
+    ETIQUETAS ||--o{ TAREA_ETIQUETAS : aplicada_en
+
+    ROLES {
+        bigint id PK
+        varchar nombre UK "ADMIN | DOCENTE | ESTUDIANTE"
+        varchar descripcion
+    }
+    USUARIOS {
+        bigint id PK
+        varchar correo UK
+        varchar contrasena_hash "BCrypt coste 10"
+        varchar telefono "E.164, para SMS y WhatsApp"
+        bigint rol_id FK
+        boolean activo
+        int token_version "El logout invalida los JWT previos"
+        varchar reset_token UK "Recuperacion de contrasena"
+        datetime reset_token_expira
+    }
+    MATERIAS {
+        bigint id PK
+        varchar nombre UK "Unico por usuario"
+        varchar profesor
+        varchar color "Hex #RRGGBB"
+        bigint usuario_id FK
+    }
+    TAREAS {
+        bigint id PK
+        varchar titulo
+        varchar descripcion
+        datetime fecha_entrega "Alimenta el calendario"
+        varchar prioridad "BAJA | MEDIA | ALTA"
+        boolean completada
+        bigint materia_id FK "Nullable"
+        bigint usuario_id FK
+    }
+    ETIQUETAS {
+        bigint id PK
+        varchar nombre UK "Examen | Equipo | Urgente"
+        varchar color
+    }
+    TAREA_ETIQUETAS {
+        bigint tarea_id PK, FK
+        bigint etiqueta_id PK, FK
+    }
+```
+
+### Tablas y relaciones
+
+| # | Tabla | Para que sirve |
+|---|---|---|
+| 1 | `roles` | Catalogo de los tres niveles de acceso. |
+| 2 | `usuarios` | Cuentas: correo, hash BCrypt, telefono para avisos, rol. |
+| 3 | `materias` | Materias de cada usuario, con profesor y color para la interfaz. |
+| 4 | `tareas` | Entidad central: titulo, descripcion, fecha de entrega, prioridad, estado. |
+| 5 | `etiquetas` | Catalogo simple de etiquetas. |
+| 6 | `tarea_etiquetas` | **Relacion muchos a muchos** entre tareas y etiquetas. |
+
+- `roles` **1 : N** `usuarios` — `ON DELETE RESTRICT`: no se borra un rol en uso.
+- `usuarios` **1 : N** `materias` y **1 : N** `tareas` — `ON DELETE CASCADE`.
+- `materias` **1 : N** `tareas` — `ON DELETE SET NULL`: `materia_id` es nullable, una tarea puede no tener materia.
+- `tareas` **N : M** `etiquetas` via `tarea_etiquetas`, llave primaria compuesta `(tarea_id, etiqueta_id)`.
+
+### Decisiones de diseno
+
+**El esquema lo crea solo Flyway.** `spring.jpa.hibernate.ddl-auto=validate`:
+Hibernate comprueba al arrancar que las entidades calcen con las tablas, pero
+no las modifica nunca.
+
+**Sin tablas extra para sesiones ni recuperacion de contrasena.**
+`usuarios.token_version` es un contador; el logout lo incrementa y, como el JWT
+lleva la version con la que se emitio, todos los tokens anteriores quedan
+invalidos al instante. Cambiar la contrasena o desactivar una cuenta hacen lo
+mismo. La recuperacion usa `reset_token` + `reset_token_expira` en la misma
+fila. Dos columnas en lugar de dos tablas.
+
+**Los indices estan hechos para la pantalla de tareas.** Los tres compuestos
+empiezan por `usuario_id` (cada usuario solo ve lo suyo) y terminan en
+`fecha_entrega`, para que el `ORDER BY` de la paginacion se resuelva con el
+indice y no con `filesort`:
+
+```sql
+KEY idx_tareas_usuario_fecha    (usuario_id, fecha_entrega)
+KEY idx_tareas_usuario_estado   (usuario_id, completada, fecha_entrega)
+KEY idx_tareas_usuario_materia  (usuario_id, materia_id, fecha_entrega)
+```
+
+**Validacion tambien en la base de datos.** Ademas de Bean Validation en los
+DTOs hay cinco `CHECK`: formato de correo, telefono en formato E.164
+(`+52...`, que es lo que piden Twilio y WhatsApp Cloud API), colores
+hexadecimales y prioridad dentro del catalogo.
+
+**El calendario no necesita tabla propia.** Lee `tareas.fecha_entrega`; por eso
+es `DATETIME` y no `DATE`, para poder mostrar la hora de entrega.
+
+**Contra el problema N+1.** Las relaciones a materia y usuario son `LAZY` y se
+traen con `left join fetch` en las consultas que las usan. La coleccion de
+etiquetas lleva `@BatchSize(50)`: un listado de 10 tareas gasta una consulta
+para las tareas y una para todas sus etiquetas, no once.
+
+---
+
+## Instalacion local
+
+Requisitos: **Java 21**, **Maven 3.9+** y **MySQL 8** (no MariaDB; comprueba con `mysql -V`).
+
+```bash
+# 1. Crear la base vacia (las tablas las crea Flyway al arrancar)
+mysql -u root -p -e "CREATE DATABASE dianova_pf CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# 2. Configurar credenciales (este archivo NO se versiona)
+cd backend
+cp src/main/resources/application.properties.example src/main/resources/application.properties
+#    edita: usuario y contrasena de MySQL, y dianova.jwt.secreto
+#    genera el secreto con:  openssl rand -base64 48
+
+# 3. Arrancar: Flyway aplica V1 y V2 en el primer arranque
+mvn spring-boot:run
+```
+
+La API queda en `http://localhost:8080/api`. Comprobacion rapida:
+
+```bash
+curl http://localhost:8080/api/salud
+```
+
+### Migraciones
+
+| Archivo | Contenido |
+|---|---|
+| `V1__crear_esquema.sql` | Las 6 tablas, llaves foraneas, indices y 5 `CHECK`. |
+| `V2__datos_iniciales.sql` | Catalogos (roles, etiquetas) y datos de prueba. |
+
+Flyway lleva el control en la tabla `flyway_schema_history` y nunca repite una
+migracion ya aplicada. Para volver a empezar de cero: borra la base y vuelve a
+crearla.
+
+---
+
+## Credenciales de prueba
+
+Las contrasenas estan guardadas con **BCrypt (coste 10)**; en la base de datos
+nunca hay texto plano. Todas cumplen la politica del sistema: minimo 8
+caracteres, una mayuscula, un numero y un caracter especial.
+
+| Rol | Correo | Contrasena |
+|---|---|---|
+| **ADMIN** (cuenta de evaluacion) | `admin@dianova.app` | `Dianova#2026` |
+| DOCENTE | `laura.mendoza@dianova.app` | `Docente#2026` |
+| DOCENTE | `hector.salgado@dianova.app` | `Docente#2026` |
+| ESTUDIANTE | `ana.torres@alumno.mx` | `Alumno#2026` |
+| ESTUDIANTE | `luis.cruz@alumno.mx` | `Alumno#2026` |
+
+Los demas estudiantes (`mariana.lopez@`, `diego.ramirez@`, `sofia.diaz@`,
+`carlos.pena@`, `valeria.guzman@`, `jorge.nava@`, `renata.ibarra@`, todos
+`@alumno.mx`) tambien usan `Alumno#2026`.
+
+> Para la demo conviene entrar como **`ana.torres@alumno.mx`**: es la cuenta
+> con mas datos (4 materias y 8 tareas, dos ya completadas), ideal para mostrar
+> filtros, paginacion y calendario.
+
+### Datos de prueba cargados
+
+| Tabla | Registros |
+|---|---|
+| `roles` | 3 |
+| `usuarios` | 12 (1 ADMIN, 2 DOCENTE, 9 ESTUDIANTE) |
+| `materias` | 14 |
+| `tareas` | 20 |
+| `etiquetas` | 6 |
+| `tarea_etiquetas` | 35 |
+
+---
+
+## Roles y permisos
+
+| | ADMIN | DOCENTE | ESTUDIANTE |
+|---|---|---|---|
+| Gestion de usuarios | CRUD completo | Solo consulta, y solo de estudiantes | Sin acceso |
+| Catalogo de roles | Si | Solo consulta | Sin acceso |
+| Materias | Las suyas; consulta las de cualquiera con `?usuarioId=` | Las suyas | Las suyas |
+| Tareas y calendario | Las suyas | Las suyas | Las suyas |
+| Resumen | Si | Si | Si |
+
+Se aplica en dos capas: reglas por ruta en `SecurityConfig` (`SecurityFilterChain`)
+y `@PreAuthorize` en los metodos de `UsuarioController` y `RolController`.
+Ademas, los servicios filtran por dueno: un usuario que pide una tarea ajena
+recibe **404**, no 403, para no revelar que el recurso existe.
+
+---
+
+## API REST
+
+Base: `http://localhost:8080/api`
+
+### Autenticacion
+
+| Metodo y ruta | Acceso | Descripcion |
+|---|---|---|
+| `POST /auth/login` | publico | Devuelve el JWT y los datos del usuario |
+| `POST /auth/registro` | publico | Alta de estudiante; responde 201 |
+| `POST /auth/recuperar` | publico | Genera el token de recuperacion |
+| `POST /auth/restablecer` | publico | Cambia la contrasena con ese token |
+| `POST /auth/logout` | autenticado | Invalida el token actual y los anteriores |
+| `GET /auth/yo` | autenticado | Datos del usuario del token |
+
+El token va en cada peticion protegida como `Authorization: Bearer <token>`.
+
+### Materias, tareas y resumen
+
+| Metodo y ruta | Descripcion |
+|---|---|
+| `GET /materias` | Paginado. Filtros: `q`, `usuarioId` (solo ADMIN) |
+| `GET /materias/mias` | Lista completa sin paginar, para los combos |
+| `POST /materias` · `GET/PUT/DELETE /materias/{id}` | CRUD |
+| `GET /materias/{id}/conteo-tareas` | Cuantas tareas cuelgan de la materia |
+| `GET /tareas` | Paginado. Filtros: `q`, `materiaId`, `estado`, `prioridad`, `desde`, `hasta` |
+| `POST /tareas` · `GET/PUT/DELETE /tareas/{id}` | CRUD |
+| `PATCH /tareas/{id}/completada` | Marca o desmarca la tarea |
+| `GET /tareas/calendario?desde=&hasta=` | Tareas agrupadas por dia |
+| `GET /tareas/etiquetas` | Catalogo de etiquetas |
+| `GET /resumen` | Contadores y proximas tareas |
+| `GET /usuarios` · `POST` · `GET/PUT/DELETE /usuarios/{id}` | Gestion de usuarios |
+| `GET /roles` | Catalogo de roles |
+| `GET /salud` | Publico; comprueba que la API responde |
+
+Ejemplo de listado filtrado y paginado **en el servidor**:
+
+```
+GET /api/tareas?q=derivadas&estado=PENDIENTE&materiaId=1&page=0&size=10&sort=fechaEntrega,asc
+```
+
+La respuesta trae `contenido`, `pagina`, `tamano`, `totalElementos`,
+`totalPaginas`, `primera` y `ultima`. El cliente nunca recibe la tabla
+completa: los filtros y el `LIMIT/OFFSET` se resuelven en MySQL.
+
+### Errores
+
+Todos salen en JSON con el codigo correcto, desde un unico `@ControllerAdvice`:
+
+```json
+{
+  "momento": "2026-11-27T02:10:33.512",
+  "estado": 400,
+  "error": "Bad Request",
+  "mensaje": "Hay campos invalidos en la peticion",
+  "ruta": "/api/auth/registro",
+  "detalles": [
+    { "campo": "correo", "mensaje": "El correo no tiene un formato valido" }
+  ]
+}
+```
+
+| Codigo | Cuando |
+|---|---|
+| 400 | Peticion mal formada o campos invalidos (Bean Validation) |
+| 401 | Sin token, token vencido o revocado, credenciales incorrectas |
+| 403 | Token valido pero el rol no alcanza |
+| 404 | El recurso no existe, o no es del usuario autenticado |
+| 422 | Peticion bien formada que rompe una regla del dominio |
+| 500 | Error inesperado (se registra en el log, no se expone el detalle) |
+
+---
+
+## Pruebas
+
+### API con Bruno
+
+La coleccion esta versionada en `bruno/`. Abre Bruno, *Open Collection*,
+elige esa carpeta y selecciona el entorno **Local**.
+
+Orden: corre primero **01 Autenticacion** completo (guarda los tokens en
+variables de entorno) y despues las demas carpetas.
+
+| Carpeta | Que cubre |
+|---|---|
+| `01 Autenticacion` | Login de los tres roles, registro, uso del token, recuperacion, y que el logout deje el token inservible (401) |
+| `02 Materias` | CRUD, busqueda y paginacion |
+| `03 Tareas` | CRUD, filtros, paginacion y la relacion N:M con etiquetas |
+| `04 Usuarios (admin)` | Gestion de usuarios y catalogo de roles |
+| `05 Resumen y calendario` | Contadores, calendario y salud |
+| `06 Errores a proposito` | 400, 401 (x2), 403 (x2), 404 (x2) y 422 (x3) |
+
+### Base de datos con SQL
+
+```bash
+# 8 comprobaciones: conteos, hashes, estructura, N:M, paginacion y plan de consulta
+mysql -u root -p dianova_pf < database/verificar.sql
+
+# Las 5 restricciones deben RECHAZAR los inserts (salen 5 errores, es lo correcto)
+mysql -u root -p --force dianova_pf < database/pruebas_restricciones.sql
+```
+
+---
+
+## Respaldo de la base de datos
+
+`database/respaldo_dianova.sql` es un volcado completo con esquema y datos.
+
+```bash
+# Generar
+mysqldump -u root -p --no-tablespaces --databases dianova_pf > database/respaldo_dianova.sql
+
+# Restaurar (incluye el CREATE DATABASE)
+mysql -u root -p < database/respaldo_dianova.sql
+```
+
+---
+
+## Seguridad
+
+- Contrasenas con **BCrypt coste 10**; la base nunca guarda texto plano y los DTOs de salida no exponen el hash.
+- Politica de contrasena validada con la anotacion propia `@ContrasenaSegura` (Bean Validation), no con `if` dentro del controlador.
+- **JWT HS256** con `jti`, emisor y caducidad. El claim `tv` se compara contra `usuarios.token_version` en cada peticion, asi que logout, cambio de contrasena y desactivacion de cuenta invalidan los tokens vigentes.
+- API **sin estado**: no hay sesiones de servidor.
+- `application.properties` esta en `.gitignore`; solo se versiona `application.properties.example` con valores de relleno. El secreto del JWT y la contrasena de MySQL se definen por entorno.
+- Los filtros de ordenamiento van contra una lista blanca: un `?sort=` arbitrario del cliente no llega a la consulta.
+
+---
+
+## Pendientes
+
+- [ ] **Comunicacion**: correo real con Postfix + SPF/DKIM en el VPS y `JavaMailSender`; SMS y WhatsApp disparados por el sistema. Mientras no exista el correo, `POST /auth/recuperar` devuelve el token en la respuesta porque `dianova.auth.exponer-token-recuperacion=true`; **esa bandera debe quedar en `false`** cuando Postfix este configurado.
+- [ ] **Frontend** React + Vite.
+- [ ] **Despliegue** en el VPS: MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt.
+- [ ] Enlaces del README: prototipo de Figma, tablero de GitHub Projects y URL del proyecto desplegado.

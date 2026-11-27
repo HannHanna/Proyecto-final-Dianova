@@ -1,0 +1,44 @@
+meta {
+  name: 01 400 datos invalidos en registro
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/registro
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombreCompleto": "A",
+    "correo": "esto-no-es-un-correo",
+    "contrasena": "corta",
+    "telefono": "5512340000"
+  }
+}
+
+tests {
+  test("responde 400", function() {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("Bean Validation reporta cada campo", function() {
+    var campos = res.getBody().detalles.map(function(d) { return d.campo; });
+    expect(campos).to.include("correo");
+    expect(campos).to.include("contrasena");
+    expect(campos).to.include("nombreCompleto");
+    expect(campos).to.include("telefono");
+  });
+}
+
+docs {
+  Cuatro reglas rotas a la vez: nombre muy corto, correo con formato
+  invalido, contrasena que no cumple la politica (8 caracteres, una
+  mayuscula, un numero y un caracter especial) y telefono sin el formato
+  internacional.
+}

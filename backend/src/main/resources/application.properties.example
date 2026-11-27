@@ -1,0 +1,48 @@
+# =============================================================
+#  Dianova - plantilla de configuracion
+#  Copia este archivo a application.properties y rellena los valores.
+#  application.properties esta en .gitignore y NUNCA se sube al repo.
+# =============================================================
+
+spring.application.name=dianova-api
+server.port=8080
+server.servlet.context-path=/api
+
+# ---------- Base de datos (MySQL 8) ----------
+spring.datasource.url=jdbc:mysql://localhost:3306/dianova_pf?useSSL=false&serverTimezone=America/Mexico_City&characterEncoding=utf8
+spring.datasource.username=CAMBIAR_USUARIO
+spring.datasource.password=CAMBIAR_PASSWORD
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# ---------- JPA: el esquema lo crea Flyway, Hibernate solo valida ----------
+# Si al arrancar marcara una diferencia de tipos que no quieres pelear,
+# cambia "validate" por "none": Flyway sigue siendo el unico que crea tablas.
+spring.jpa.hibernate.ddl-auto=validate
+spring.jpa.open-in-view=false
+spring.jpa.properties.hibernate.default_batch_fetch_size=50
+# Ponlo en true solo para ver el SQL durante la demo:
+spring.jpa.show-sql=false
+
+# ---------- Flyway ----------
+spring.flyway.enabled=true
+spring.flyway.locations=classpath:db/migration
+
+# ---------- Paginacion del lado del servidor ----------
+spring.data.web.pageable.default-page-size=10
+spring.data.web.pageable.max-page-size=50
+
+# ---------- JWT ----------
+# Genera el secreto con: openssl rand -base64 48
+dianova.jwt.secreto=gY3uE1KOZtO/pmmvDHtXAc24+AKvhiyyDMe0tXO95HxQcmR/gCJ3ve6m5/ko+VoQ
+dianova.jwt.expiracion-minutos=120
+dianova.jwt.emisor=dianova
+
+# ---------- Recuperacion de contrasena ----------
+dianova.auth.minutos-token-recuperacion=30
+# TEMPORAL: con true, /auth/recuperar devuelve el token en la respuesta para
+# poder probar el flujo sin correo. Debe quedar en FALSE cuando Postfix este
+# configurado en el VPS.
+dianova.auth.exponer-token-recuperacion=true
+
+# ---------- CORS (frontend de Vite en desarrollo) ----------
+dianova.cors.origenes=http://localhost:5173,http://127.0.0.1:5173

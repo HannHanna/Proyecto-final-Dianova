@@ -1,0 +1,23 @@
+meta {
+  name: 01 Resumen del estudiante
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/resumen
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 200 con los contadores", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().totalTareas).to.be.above(0);
+    expect(res.getBody().porcentajeAvance).to.be.at.least(0);
+  });
+}

@@ -1,0 +1,38 @@
+meta {
+  name: 08 422 correo ya registrado
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/auth/registro
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombreCompleto": "Correo Repetido",
+    "correo": "admin@dianova.app",
+    "contrasena": "Repetido#2026",
+    "telefono": "+525512346666"
+  }
+}
+
+tests {
+  test("responde 422", function() {
+    expect(res.getStatus()).to.equal(422);
+  });
+  test("senala el campo correo", function() {
+    expect(res.getBody().detalles[0].campo).to.equal("correo");
+  });
+}
+
+docs {
+  400 es "la peticion esta mal formada"; 422 es "esta bien formada pero
+  rompe una regla del dominio". El correo duplicado es lo segundo.
+}

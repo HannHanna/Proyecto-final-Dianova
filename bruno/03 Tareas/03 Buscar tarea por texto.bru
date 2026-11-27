@@ -1,0 +1,27 @@
+meta {
+  name: 03 Buscar tarea por texto
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/tareas?q=derivadas
+  body: none
+  auth: none
+}
+
+params:query {
+  q: derivadas
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("encuentra la tarea por coincidencia parcial", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().totalElementos).to.be.above(0);
+    expect(res.getBody().contenido[0].titulo.toLowerCase()).to.include("derivadas");
+  });
+}

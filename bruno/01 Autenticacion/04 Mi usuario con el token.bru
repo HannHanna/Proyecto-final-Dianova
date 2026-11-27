@@ -1,0 +1,22 @@
+meta {
+  name: 04 Mi usuario con el token
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/yo
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("el token en el header Authorization funciona", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().correo).to.equal("ana.torres@alumno.mx");
+  });
+}

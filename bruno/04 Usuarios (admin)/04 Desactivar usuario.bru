@@ -1,0 +1,32 @@
+meta {
+  name: 04 Desactivar usuario
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/usuarios/{{usuarioId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nombreCompleto": "Docente Creado Por Admin",
+    "telefono": "+525512348888",
+    "rol": "DOCENTE",
+    "activo": false
+  }
+}
+
+tests {
+  test("la cuenta queda inactiva", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().activo).to.equal(false);
+  });
+}

@@ -1,0 +1,40 @@
+meta {
+  name: 02 Listado con filtros y paginacion
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/tareas?estado=PENDIENTE&page=0&size=2&sort=fechaEntrega,asc
+  body: none
+  auth: none
+}
+
+params:query {
+  estado: PENDIENTE
+  page: 0
+  size: 2
+  sort: fechaEntrega,asc
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("solo trae la pagina pedida", function() {
+    expect(res.getBody().contenido.length).to.equal(2);
+    expect(res.getBody().totalPaginas).to.be.above(1);
+  });
+  test("el filtro de estado se aplica en el servidor", function() {
+    res.getBody().contenido.forEach(function(t) {
+      expect(t.completada).to.equal(false);
+    });
+  });
+  test("viene la relacion N:M de etiquetas", function() {
+    expect(res.getBody().contenido[0].etiquetas).to.be.an("array");
+  });
+}

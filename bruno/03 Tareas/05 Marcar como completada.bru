@@ -1,0 +1,29 @@
+meta {
+  name: 05 Marcar como completada
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/tareas/{{tareaId}}/completada
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "completada": true
+  }
+}
+
+tests {
+  test("queda completada", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().completada).to.equal(true);
+  });
+}

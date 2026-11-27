@@ -1,0 +1,31 @@
+meta {
+  name: 10 422 etiqueta inexistente
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/tareas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "titulo": "Tarea con etiqueta inventada",
+    "fechaEntrega": "2026-12-20T23:59:00",
+    "prioridad": "BAJA",
+    "etiquetaIds": [9999]
+  }
+}
+
+tests {
+  test("responde 422", function() {
+    expect(res.getStatus()).to.equal(422);
+  });
+}

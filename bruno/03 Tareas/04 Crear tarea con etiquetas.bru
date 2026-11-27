@@ -1,0 +1,42 @@
+meta {
+  name: 04 Crear tarea con etiquetas
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/tareas
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "titulo": "Tarea creada desde Bruno",
+    "descripcion": "Prueba de la API con dos etiquetas",
+    "fechaEntrega": "2026-12-20T23:59:00",
+    "prioridad": "ALTA",
+    "materiaId": 3,
+    "etiquetaIds": [1, 3]
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("tareaId", res.getBody().id);
+  }
+}
+
+tests {
+  test("responde 201", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("guarda las dos etiquetas (relacion N:M)", function() {
+    expect(res.getBody().etiquetas.length).to.equal(2);
+  });
+}

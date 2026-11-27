@@ -1,0 +1,37 @@
+meta {
+  name: 05 Registro de estudiante
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/registro
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+script:pre-request {
+  bru.setVar("correoNuevo", "nuevo." + Date.now() + "@alumno.mx");
+}
+
+body:json {
+  {
+    "nombreCompleto": "Usuario De Prueba",
+    "correo": "{{correoNuevo}}",
+    "contrasena": "Prueba#2026",
+    "telefono": "+525512349999"
+  }
+}
+
+tests {
+  test("responde 201", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("el rol por defecto es ESTUDIANTE", function() {
+    expect(res.getBody().usuario.rol).to.equal("ESTUDIANTE");
+  });
+}

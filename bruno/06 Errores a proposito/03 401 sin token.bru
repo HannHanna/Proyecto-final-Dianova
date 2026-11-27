@@ -1,0 +1,17 @@
+meta {
+  name: 03 401 sin token
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/tareas
+  body: none
+  auth: none
+}
+
+tests {
+  test("un endpoint protegido sin token da 401", function() {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

@@ -1,0 +1,34 @@
+meta {
+  name: 02 Listar usuarios con filtro
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/usuarios?rol=ESTUDIANTE&page=0&size=5&sort=nombreCompleto,asc
+  body: none
+  auth: none
+}
+
+params:query {
+  rol: ESTUDIANTE
+  page: 0
+  size: 5
+  sort: nombreCompleto,asc
+}
+
+headers {
+  Authorization: Bearer {{tokenAdmin}}
+}
+
+tests {
+  test("responde 200 y filtra por rol en el servidor", function() {
+    expect(res.getStatus()).to.equal(200);
+    res.getBody().contenido.forEach(function(u) {
+      expect(u.rol).to.equal("ESTUDIANTE");
+    });
+  });
+  test("nunca devuelve el hash de la contrasena", function() {
+    expect(JSON.stringify(res.getBody())).to.not.include("$2a$");
+  });
+}

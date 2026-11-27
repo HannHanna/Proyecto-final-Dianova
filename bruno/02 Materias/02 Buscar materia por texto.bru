@@ -1,0 +1,28 @@
+meta {
+  name: 02 Buscar materia por texto
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/materias?q=programacion
+  body: none
+  auth: none
+}
+
+params:query {
+  q: programacion
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("el filtro se aplica en el servidor", function() {
+    expect(res.getStatus()).to.equal(200);
+    res.getBody().contenido.forEach(function(m) {
+      expect(m.nombre.toLowerCase()).to.include("programacion");
+    });
+  });
+}

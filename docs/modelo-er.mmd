@@ -1,0 +1,51 @@
+erDiagram
+    direction LR
+    ROLES ||--o{ USUARIOS : clasifica
+    USUARIOS ||--o{ MATERIAS : registra
+    USUARIOS ||--o{ TAREAS : crea
+    MATERIAS |o..o{ TAREAS : agrupa
+    TAREAS ||--o{ TAREA_ETIQUETAS : etiquetada_en
+    ETIQUETAS ||--o{ TAREA_ETIQUETAS : aplicada_en
+
+    ROLES {
+        bigint id PK
+        varchar nombre UK "ADMIN | DOCENTE | ESTUDIANTE"
+        varchar descripcion
+    }
+    USUARIOS {
+        bigint id PK
+        varchar correo UK
+        varchar contrasena_hash "BCrypt coste 10"
+        varchar telefono "E.164, para SMS y WhatsApp"
+        bigint rol_id FK
+        boolean activo
+        int token_version "El logout invalida los JWT previos"
+        varchar reset_token UK "Recuperacion de contrasena"
+        datetime reset_token_expira
+    }
+    MATERIAS {
+        bigint id PK
+        varchar nombre UK "Unico por usuario"
+        varchar profesor
+        varchar color "Hex #RRGGBB"
+        bigint usuario_id FK
+    }
+    TAREAS {
+        bigint id PK
+        varchar titulo
+        varchar descripcion
+        datetime fecha_entrega "Alimenta el calendario"
+        varchar prioridad "BAJA | MEDIA | ALTA"
+        boolean completada
+        bigint materia_id FK "Nullable"
+        bigint usuario_id FK
+    }
+    ETIQUETAS {
+        bigint id PK
+        varchar nombre UK "Examen | Equipo | Urgente"
+        varchar color
+    }
+    TAREA_ETIQUETAS {
+        bigint tarea_id PK, FK
+        bigint etiqueta_id PK, FK
+    }

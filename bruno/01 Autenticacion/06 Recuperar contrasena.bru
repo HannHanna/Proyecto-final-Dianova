@@ -1,0 +1,40 @@
+meta {
+  name: 06 Recuperar contrasena
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/recuperar
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "correo": "luis.cruz@alumno.mx"
+  }
+}
+
+script:post-response {
+  if (res.getBody().tokenDemo) {
+    bru.setEnvVar("tokenRecuperacion", res.getBody().tokenDemo);
+  }
+}
+
+tests {
+  test("responde 200 sin revelar si el correo existe", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().mensaje).to.be.a("string");
+  });
+}
+
+docs {
+  Mientras no exista el servidor de correo, la respuesta incluye `tokenDemo`
+  porque `dianova.auth.exponer-token-recuperacion=true`. Con Postfix
+  configurado esa bandera pasa a false y el token solo llega por correo.
+}

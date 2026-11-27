@@ -1,0 +1,21 @@
+meta {
+  name: 06 404 tarea inexistente
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/tareas/999999
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 404", function() {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 05 Eliminar materia
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/materias/{{materiaId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+}
+
+tests {
+  test("responde 204", function() {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

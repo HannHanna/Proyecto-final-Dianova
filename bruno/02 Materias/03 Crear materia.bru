@@ -1,0 +1,40 @@
+meta {
+  name: 03 Crear materia
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/materias
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{tokenEstudiante}}
+  Content-Type: application/json
+}
+
+script:pre-request {
+  bru.setVar("nombreMateria", "Materia Bruno " + Date.now());
+}
+
+body:json {
+  {
+    "nombre": "{{nombreMateria}}",
+    "profesor": "Profesor De Prueba",
+    "color": "#8C5A3B"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    bru.setEnvVar("materiaId", res.getBody().id);
+  }
+}
+
+tests {
+  test("responde 201", function() {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
