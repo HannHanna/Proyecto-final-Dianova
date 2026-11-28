@@ -341,6 +341,26 @@ variables de entorno) y despues las demas carpetas.
 | `06 Errores a proposito` | 400 (x3), 401 (x2), 403 (x2), 404 (x3) y 422 (x4) |
 | `07 Perfil y notificaciones` | Perfil, recordatorios por WhatsApp y SMS, bitacora del usuario y del admin |
 
+### Evidencias de las pruebas en Bruno
+
+Corrida completa de la coleccion contra la API local (`Run Collection`,
+entorno **Local**). Las capturas estan en `docs/evidencias/`.
+
+**Coleccion completa: todas las pruebas en verde**
+
+![Corrida completa de la coleccion](docs/evidencias/01-coleccion-completa.png)
+
+| Que demuestra | Peticion | Evidencia |
+|---|---|---|
+| Login y obtencion del JWT | `01 Autenticacion / 01 Login administrador` | ![Login](docs/evidencias/02-login-token.png) |
+| Uso del token en una ruta protegida | `01 Autenticacion / 04 Mi usuario con el token` | ![Token en el header](docs/evidencias/03-token-en-peticion-protegida.png) |
+| El logout invalida el token (401) | `01 Autenticacion / 08 Token revocado da 401` | ![Logout](docs/evidencias/04-logout-401.png) |
+| 400: datos invalidos (Bean Validation) | `06 Errores a proposito / 01 400 datos invalidos en registro` | ![400](docs/evidencias/05-error-400.png) |
+| 403: el rol no alcanza | `06 Errores a proposito / 04 403 estudiante entra a usuarios` | ![403](docs/evidencias/06-error-403.png) |
+| 404: recurso no encontrado | `06 Errores a proposito / 06 404 tarea inexistente` | ![404](docs/evidencias/07-error-404.png) |
+| 422: regla de negocio | `06 Errores a proposito / 08 422 correo ya registrado` | ![422](docs/evidencias/08-error-422.png) |
+| Paginacion y filtros en el servidor | `03 Tareas / 02 Listado con filtros y paginacion` | ![Paginacion](docs/evidencias/09-paginacion-filtros.png) |
+
 ### Base de datos con SQL
 
 ```bash
