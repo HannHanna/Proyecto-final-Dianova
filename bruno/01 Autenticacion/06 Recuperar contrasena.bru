@@ -16,7 +16,7 @@ headers {
 
 body:json {
   {
-    "correo": "luis.cruz@alumno.mx"
+    "telefono": "+525512340005"
   }
 }
 
@@ -27,14 +27,16 @@ script:post-response {
 }
 
 tests {
-  test("responde 200 sin revelar si el correo existe", function() {
+  test("responde 200 sin revelar si el telefono existe", function() {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().mensaje).to.be.a("string");
   });
 }
 
 docs {
-  Mientras no exista el servidor de correo, la respuesta incluye `tokenDemo`
-  porque `dianova.auth.exponer-token-recuperacion=true`. Con Postfix
-  configurado esa bandera pasa a false y el token solo llega por correo.
+  Se pide con el telefono registrado (el de Luis Cruz) y dispara un SMS
+  (Brevo) con el enlace para
+  restablecer la contrasena. Mientras Brevo no este configurado, la
+  respuesta incluye `tokenDemo` porque `dianova.auth.exponer-token-recuperacion=true`.
+  En el VPS esa bandera pasa a false y el token solo llega por SMS.
 }

@@ -38,11 +38,14 @@ public class DianovaProperties {
     public static class Auth {
         private long minutosTokenRecuperacion = 30;
         private boolean exponerTokenRecuperacion = false;
+        private boolean exponerTokenVerificacion = false;
 
         public long getMinutosTokenRecuperacion() { return minutosTokenRecuperacion; }
         public void setMinutosTokenRecuperacion(long minutosTokenRecuperacion) { this.minutosTokenRecuperacion = minutosTokenRecuperacion; }
         public boolean isExponerTokenRecuperacion() { return exponerTokenRecuperacion; }
         public void setExponerTokenRecuperacion(boolean exponerTokenRecuperacion) { this.exponerTokenRecuperacion = exponerTokenRecuperacion; }
+        public boolean isExponerTokenVerificacion() { return exponerTokenVerificacion; }
+        public void setExponerTokenVerificacion(boolean exponerTokenVerificacion) { this.exponerTokenVerificacion = exponerTokenVerificacion; }
     }
 
     public static class Cors {
@@ -58,7 +61,7 @@ public class DianovaProperties {
     public void setNotificaciones(Notificaciones notificaciones) { this.notificaciones = notificaciones; }
 
     /**
-     * Correo (Postfix del VPS via JavaMailSender), SMS y WhatsApp (Twilio).
+     * Correo (Postfix del VPS via JavaMailSender) y SMS (Brevo).
      * Cada canal se puede apagar: apagado, el mensaje se registra en la
      * tabla notificaciones como SIMULADO y no sale. Asi se desarrolla en
      * local sin credenciales y en el VPS se encienden.
@@ -67,17 +70,14 @@ public class DianovaProperties {
         /** URL publica del frontend, para armar el enlace de recuperacion. */
         private String frontendUrl = "http://localhost:5173";
         private Correo correo = new Correo();
-        private Twilio twilio = new Twilio();
-        private Recordatorios recordatorios = new Recordatorios();
+        private Brevo brevo = new Brevo();
 
         public String getFrontendUrl() { return frontendUrl; }
         public void setFrontendUrl(String frontendUrl) { this.frontendUrl = frontendUrl; }
         public Correo getCorreo() { return correo; }
         public void setCorreo(Correo correo) { this.correo = correo; }
-        public Twilio getTwilio() { return twilio; }
-        public void setTwilio(Twilio twilio) { this.twilio = twilio; }
-        public Recordatorios getRecordatorios() { return recordatorios; }
-        public void setRecordatorios(Recordatorios recordatorios) { this.recordatorios = recordatorios; }
+        public Brevo getBrevo() { return brevo; }
+        public void setBrevo(Brevo brevo) { this.brevo = brevo; }
     }
 
     public static class Correo {
@@ -93,35 +93,22 @@ public class DianovaProperties {
         public void setNombreRemitente(String nombreRemitente) { this.nombreRemitente = nombreRemitente; }
     }
 
-    public static class Twilio {
+    /** SMS transaccional con Brevo (contrasena olvidada). */
+    public static class Brevo {
         private boolean habilitado = false;
-        private String accountSid;
-        private String authToken;
-        /** Numero de Twilio para SMS, formato E.164: +1XXXXXXXXXX */
-        private String numeroSms;
-        /** Numero de WhatsApp de Twilio (sandbox: +14155238886), sin el prefijo whatsapp: */
-        private String numeroWhatsapp;
-        private String urlApi = "https://api.twilio.com/2010-04-01";
+        /** Llave de API: Brevo -> SMTP & API -> API Keys. */
+        private String apiKey;
+        /** Remitente que ve el usuario: hasta 11 caracteres alfanumericos. */
+        private String remitente = "Dianova";
+        private String urlApi = "https://api.brevo.com/v3";
 
         public boolean isHabilitado() { return habilitado; }
         public void setHabilitado(boolean habilitado) { this.habilitado = habilitado; }
-        public String getAccountSid() { return accountSid; }
-        public void setAccountSid(String accountSid) { this.accountSid = accountSid; }
-        public String getAuthToken() { return authToken; }
-        public void setAuthToken(String authToken) { this.authToken = authToken; }
-        public String getNumeroSms() { return numeroSms; }
-        public void setNumeroSms(String numeroSms) { this.numeroSms = numeroSms; }
-        public String getNumeroWhatsapp() { return numeroWhatsapp; }
-        public void setNumeroWhatsapp(String numeroWhatsapp) { this.numeroWhatsapp = numeroWhatsapp; }
+        public String getApiKey() { return apiKey; }
+        public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+        public String getRemitente() { return remitente; }
+        public void setRemitente(String remitente) { this.remitente = remitente; }
         public String getUrlApi() { return urlApi; }
         public void setUrlApi(String urlApi) { this.urlApi = urlApi; }
-    }
-
-    /** Recordatorio automatico diario de tareas que vencen en las proximas 24 h. */
-    public static class Recordatorios {
-        private boolean habilitado = false;
-
-        public boolean isHabilitado() { return habilitado; }
-        public void setHabilitado(boolean habilitado) { this.habilitado = habilitado; }
     }
 }

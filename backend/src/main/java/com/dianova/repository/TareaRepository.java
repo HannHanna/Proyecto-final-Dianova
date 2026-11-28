@@ -79,32 +79,6 @@ public interface TareaRepository extends JpaRepository<Tarea, Long> {
                                    @Param("desde") LocalDateTime desde,
                                    Pageable pageable);
 
-    /** Tarea propia con su dueno y su materia ya cargados (para armar un recordatorio). */
-    @Query("""
-            select t from Tarea t
-            join fetch t.usuario u
-            left join fetch t.materia m
-            where t.id = :id and u.id = :usuarioId
-            """)
-    Optional<Tarea> conDueno(@Param("id") Long id, @Param("usuarioId") Long usuarioId);
-
-    /**
-     * Pendientes de TODOS los usuarios activos que vencen en el rango: es lo
-     * que recorre el recordatorio diario. Dueno y materia en la misma consulta.
-     */
-    @Query("""
-            select t from Tarea t
-            join fetch t.usuario u
-            left join fetch t.materia m
-            where t.completada = false
-              and u.activo = true
-              and t.fechaEntrega >= :desde
-              and t.fechaEntrega <= :hasta
-            order by u.id asc, t.fechaEntrega asc
-            """)
-    List<Tarea> pendientesDeTodosEntre(@Param("desde") LocalDateTime desde,
-                                       @Param("hasta") LocalDateTime hasta);
-
     long countByUsuarioId(Long usuarioId);
 
     long countByUsuarioIdAndCompletada(Long usuarioId, boolean completada);

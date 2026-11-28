@@ -20,6 +20,7 @@ export default function RegisterPage() {
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [creada, setCreada] = useState(null);
 
   const reglas = validarContrasenaReglas(contrasena);
 
@@ -70,11 +71,8 @@ export default function RegisterPage() {
         contrasena,
         telefono: telefono.trim(),
       });
-      if (resp?.token) {
-        navigate('/app/resumen', { replace: true });
-      } else {
-        navigate('/login', { replace: true });
-      }
+      // La cuenta queda pendiente hasta abrir el enlace que llega al correo.
+      setCreada(resp);
     } catch (err) {
       setErrorGeneral(err.mensaje || 'No se pudo crear la cuenta.');
     } finally {
@@ -96,6 +94,26 @@ export default function RegisterPage() {
       </section>
 
       <section className="auth-panel-der">
+        {creada ? (
+          <div className="auth-tarjeta" style={{ textAlign: 'center' }}>
+            <h2 style={{ margin: '0 0 1.25rem' }}>Revisa tu correo</h2>
+            <div className="alerta-exito">{creada.mensaje}</div>
+            <p style={{ fontSize: '0.9rem' }}>
+              Enviamos el enlace a <strong>{correo.trim()}</strong>. Ábrelo para activar tu cuenta y después inicia sesión.
+            </p>
+            {creada.tokenDemo && (
+              <p style={{ fontSize: '0.85rem' }}>
+                Modo desarrollo:{' '}
+                <Link to={`/verificar?token=${creada.tokenDemo}`} style={{ color: 'var(--guinda)', fontWeight: 600 }}>
+                  abrir el enlace del correo
+                </Link>
+              </p>
+            )}
+            <button type="button" className="btn-secundario" onClick={() => navigate('/login')}>
+              Ir a iniciar sesión
+            </button>
+          </div>
+        ) : (
         <form className="auth-tarjeta" onSubmit={handleSubmit} noValidate>
           <h2 style={{ margin: '0 0 1.25rem', textAlign: 'center' }}>Crea tu cuenta</h2>
 
@@ -174,10 +192,10 @@ export default function RegisterPage() {
           </div>
 
           <div className="campo-grupo">
-            <label htmlFor="reg-tel">Teléfono (opcional para avisos)</label>
+            <label htmlFor="reg-tel">Teléfono (para recuperar tu contraseña por SMS)</label>
             <input
               id="reg-tel"
-              type="text"
+              type="tel"
               placeholder="+525512345678"
               value={telefono}
               onChange={(e) => {
@@ -196,6 +214,7 @@ export default function RegisterPage() {
             ¿Ya tienes cuenta? <Link to="/login" style={{ color: 'var(--guinda)', fontWeight: 600 }}>Inicia sesión</Link>
           </p>
         </form>
+        )}
       </section>
     </div>
   );

@@ -158,14 +158,6 @@ public class GlobalExceptionHandler {
                 "La operacion rompe una restriccion de la base de datos", peticion, null);
     }
 
-    // ---------------- 503: correo o Twilio no disponibles ----------------
-
-    @ExceptionHandler(ServicioExternoException.class)
-    public ResponseEntity<ErrorApi> externo(ServicioExternoException ex, HttpServletRequest peticion) {
-        log.warn("Fallo un servicio externo en {}: {}", peticion.getRequestURI(), ex.getMessage());
-        return respuesta(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), peticion, null);
-    }
-
     // ---------------- 500 ----------------
 
     @ExceptionHandler(Exception.class)

@@ -36,7 +36,8 @@ public class Usuario {
     @Column(name = "contrasena_hash", nullable = false, length = 60)
     private String contrasenaHash;
 
-    @Column(name = "telefono", length = 20)
+    /** Obligatorio y unico: ahi llega el SMS para recuperar la contrasena. */
+    @Column(name = "telefono", nullable = false, unique = true, length = 20)
     private String telefono;
 
     /** Imagen de perfil. null = el frontend muestra el avatar por defecto. */
@@ -49,6 +50,13 @@ public class Usuario {
 
     @Column(name = "activo", nullable = false)
     private boolean activo = true;
+
+    /** false hasta que el usuario abre el enlace del correo de registro. */
+    @Column(name = "correo_verificado", nullable = false)
+    private boolean correoVerificado = false;
+
+    @Column(name = "token_verificacion", length = 36)
+    private String tokenVerificacion;
 
     @Column(name = "token_version", nullable = false)
     private int tokenVersion = 0;
@@ -105,6 +113,10 @@ public class Usuario {
     public void setRol(Rol rol) { this.rol = rol; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public boolean isCorreoVerificado() { return correoVerificado; }
+    public void setCorreoVerificado(boolean correoVerificado) { this.correoVerificado = correoVerificado; }
+    public String getTokenVerificacion() { return tokenVerificacion; }
+    public void setTokenVerificacion(String tokenVerificacion) { this.tokenVerificacion = tokenVerificacion; }
     public int getTokenVersion() { return tokenVersion; }
     public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
     public String getResetToken() { return resetToken; }

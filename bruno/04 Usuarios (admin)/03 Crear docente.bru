@@ -17,6 +17,8 @@ headers {
 
 script:pre-request {
   bru.setVar("correoDocente", "docente." + Date.now() + "@dianova.app");
+  // El telefono es unico: se genera uno distinto en cada corrida.
+  bru.setVar("telefonoDocente", "+5255" + String(Date.now()).slice(-8));
 }
 
 body:json {
@@ -24,7 +26,7 @@ body:json {
     "nombreCompleto": "Docente Creado Por Admin",
     "correo": "{{correoDocente}}",
     "contrasena": "Docente#2026",
-    "telefono": "+525512348888",
+    "telefono": "{{telefonoDocente}}",
     "rol": "DOCENTE"
   }
 }

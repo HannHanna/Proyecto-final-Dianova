@@ -24,6 +24,7 @@ public final class AuthDtos {
     ) {
     }
 
+    /** El telefono es obligatorio: ahi llega el SMS si se olvida la contrasena. */
     public record RegistroRequest(
             @NotBlank(message = "El nombre completo es obligatorio")
             @Size(min = 3, max = 120, message = "El nombre debe tener entre 3 y 120 caracteres")
@@ -38,7 +39,8 @@ public final class AuthDtos {
             @ContrasenaSegura
             String contrasena,
 
-            @Pattern(regexp = "^$|^\\+[0-9]{10,15}$",
+            @NotBlank(message = "El telefono es obligatorio")
+            @Pattern(regexp = "^\\+[0-9]{10,15}$",
                      message = "El telefono debe ir en formato internacional, por ejemplo +525512345678")
             String telefono
     ) {
@@ -55,20 +57,31 @@ public final class AuthDtos {
         }
     }
 
+    /** Token que llega en el enlace del correo de registro. */
+    public record VerificarRequest(
+            @NotBlank(message = "El token es obligatorio")
+            @Size(max = 36, message = "Token invalido")
+            String token
+    ) {
+    }
+
+    /** La contrasena olvidada se pide con el telefono registrado. */
     public record RecuperarRequest(
-            @NotBlank(message = "El correo es obligatorio")
-            @Email(message = "El correo no tiene un formato valido")
-            String correo
+            @NotBlank(message = "El telefono es obligatorio")
+            @Pattern(regexp = "^\\+[0-9]{10,15}$",
+                     message = "El telefono debe ir en formato internacional, por ejemplo +525512345678")
+            String telefono
     ) {
     }
 
     /**
-     * Mientras no exista el servidor de correo, el token de recuperacion se
-     * devuelve aqui si dianova.auth.exponer-token-recuperacion=true.
-     * Con Postfix configurado esa bandera pasa a false y el campo sale null.
+     * Respuesta del registro y de la recuperacion. El token viaja por correo
+     * o por SMS; solo en desarrollo, con las banderas
+     * dianova.auth.exponer-token-verificacion / exponer-token-recuperacion
+     * en true, tambien se devuelve aqui como tokenDemo.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record RecuperarRespuesta(
+    public record AvisoRespuesta(
             String mensaje,
             String tokenDemo
     ) {

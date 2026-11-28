@@ -10,8 +10,6 @@ import com.dianova.repository.UsuarioRepository;
 import com.dianova.security.Actual;
 import com.dianova.security.JwtService;
 import com.dianova.security.UsuarioPrincipal;
-import com.dianova.service.notificacion.AvisoEvento;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,14 +21,12 @@ public class PerfilService {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
-    private final ApplicationEventPublisher eventos;
 
     public PerfilService(UsuarioRepository usuarios, PasswordEncoder encoder,
-                         JwtService jwt, ApplicationEventPublisher eventos) {
+                         JwtService jwt) {
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
-        this.eventos = eventos;
     }
 
     @Transactional(readOnly = true)
@@ -41,8 +37,12 @@ public class PerfilService {
     @Transactional
     public UsuarioDtos.UsuarioDto actualizar(PerfilDtos.PerfilRequest peticion) {
         Usuario usuario = propio();
+        String telefono = peticion.telefono().trim();
+        if (usuarios.existsByTelefonoAndIdNot(telefono, usuario.getId())) {
+            throw new ReglaNegocioException("telefono", "Ese telefono ya esta registrado");
+        }
         usuario.setNombreCompleto(peticion.nombreCompleto().trim());
-        usuario.setTelefono(Consultas.limpiar(peticion.telefono()));
+        usuario.setTelefono(telefono);
         usuario.setAvatarUrl(Consultas.limpiar(peticion.avatarUrl()));
         return UsuarioDtos.UsuarioDto.de(usuarios.save(usuario));
     }
@@ -50,7 +50,7 @@ public class PerfilService {
     /**
      * Cambia la contrasena conociendo la actual. Revoca todos los tokens
      * anteriores (otros dispositivos quedan fuera) y devuelve uno nuevo para
-     * que esta sesion siga abierta. Avisa por SMS/correo del cambio.
+     * que esta sesion siga abierta.
      */
     @Transactional
     public AuthDtos.TokenRespuesta cambiarContrasena(PerfilDtos.CambiarContrasenaRequest peticion) {
@@ -66,8 +66,6 @@ public class PerfilService {
         usuario.setContrasenaHash(encoder.encode(peticion.contrasenaNueva()));
         usuario.revocarSesiones();
         Usuario guardado = usuarios.save(usuario);
-
-        eventos.publishEvent(AvisoEvento.contrasenaCambiada(guardado.getId()));
 
         return AuthDtos.TokenRespuesta.de(
                 jwt.emitir(UsuarioPrincipal.de(guardado)),

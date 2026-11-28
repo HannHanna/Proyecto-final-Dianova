@@ -1,11 +1,11 @@
 meta {
-  name: 06 Bitacora completa (admin)
+  name: 04 Bitacora completa (admin)
   type: http
-  seq: 6
+  seq: 4
 }
 
 get {
-  url: {{baseUrl}}/notificaciones?canal=WHATSAPP&page=0&size=10&sort=creadoEn,desc
+  url: {{baseUrl}}/notificaciones?canal=SMS&page=0&size=10&sort=creadoEn,desc
   body: none
   auth: none
 }
@@ -18,7 +18,7 @@ tests {
   test("filtra por canal en el servidor", function() {
     expect(res.getStatus()).to.equal(200);
     res.getBody().contenido.forEach(function(n) {
-      expect(n.canal).to.equal("WHATSAPP");
+      expect(n.canal).to.equal("SMS");
     });
   });
 }

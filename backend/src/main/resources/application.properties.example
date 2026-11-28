@@ -37,21 +37,25 @@ dianova.jwt.secreto=CAMBIAR_SECRETO_BASE64_DE_AL_MENOS_32_BYTES
 dianova.jwt.expiracion-minutos=120
 dianova.jwt.emisor=dianova
 
-# ---------- Recuperacion de contrasena ----------
+# ---------- Recuperacion de contrasena y verificacion de correo ----------
 dianova.auth.minutos-token-recuperacion=30
 # TEMPORAL: con true, /auth/recuperar devuelve el token en la respuesta para
-# poder probar el flujo sin correo. Debe quedar en FALSE cuando Postfix este
-# configurado en el VPS.
+# poder probar el flujo sin SMS. Debe quedar en FALSE cuando Brevo este
+# configurado en el VPS (el token llega solo por SMS).
 dianova.auth.exponer-token-recuperacion=true
+
+# TEMPORAL: con true, /auth/registro devuelve el token de verificacion del
+# correo (tokenDemo) para probar sin servidor de correo. FALSE en el VPS.
+dianova.auth.exponer-token-verificacion=true
 
 # ---------- CORS (frontend de Vite en desarrollo) ----------
 dianova.cors.origenes=http://localhost:5173,http://127.0.0.1:5173
 
 # ---------- Comunicacion con el usuario ----------
-# URL publica del frontend: con ella se arma el enlace de recuperacion.
+# URL publica del frontend: con ella se arma el enlace del SMS de recuperacion.
 dianova.notificaciones.frontend-url=http://localhost:5173
 
-# Correo: JavaMailSender apuntando al Postfix del propio VPS (sin SendGrid/Mailgun).
+# Correo de bienvenida al registrarse: JavaMailSender -> Postfix del propio VPS (sin SendGrid/Mailgun).
 # En local dejalo en false: el correo se registra como SIMULADO y no sale.
 dianova.notificaciones.correo.habilitado=false
 dianova.notificaciones.correo.remitente=no-reply@CAMBIAR_DOMINIO
@@ -61,14 +65,9 @@ spring.mail.port=25
 spring.mail.properties.mail.smtp.auth=false
 spring.mail.properties.mail.smtp.starttls.enable=false
 
-# SMS y WhatsApp con Twilio. Credenciales en https://console.twilio.com
-dianova.notificaciones.twilio.habilitado=false
-dianova.notificaciones.twilio.account-sid=CAMBIAR_ACCOUNT_SID
-dianova.notificaciones.twilio.auth-token=CAMBIAR_AUTH_TOKEN
-dianova.notificaciones.twilio.numero-sms=+1CAMBIAR_NUMERO
-# Sandbox de WhatsApp de Twilio: +14155238886 (el destinatario debe enviar antes "join <codigo>")
-dianova.notificaciones.twilio.numero-whatsapp=+14155238886
-
-# Recordatorio diario de entregas (WhatsApp, o correo si no hay telefono)
-dianova.notificaciones.recordatorios.habilitado=false
-dianova.notificaciones.recordatorios.cron=0 0 8 * * *
+# SMS con Brevo: enlace para recuperar la contrasena olvidada.
+# API key en Brevo -> SMTP & API -> API Keys. Requiere creditos de SMS en la cuenta.
+dianova.notificaciones.brevo.habilitado=false
+dianova.notificaciones.brevo.api-key=CAMBIAR_API_KEY_DE_BREVO
+# Remitente que ve el usuario: hasta 11 caracteres alfanumericos
+dianova.notificaciones.brevo.remitente=Dianova

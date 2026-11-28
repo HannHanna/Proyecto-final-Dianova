@@ -16,6 +16,8 @@ headers {
 
 script:pre-request {
   bru.setVar("correoNuevo", "nuevo." + Date.now() + "@alumno.mx");
+  // El telefono es obligatorio y unico: uno distinto en cada corrida.
+  bru.setVar("telefonoNuevo", "+5255" + String(Date.now()).slice(-8));
 }
 
 body:json {
@@ -23,7 +25,13 @@ body:json {
     "nombreCompleto": "Usuario De Prueba",
     "correo": "{{correoNuevo}}",
     "contrasena": "Prueba#2026",
-    "telefono": "+525512349999"
+    "telefono": "{{telefonoNuevo}}"
+  }
+}
+
+script:post-response {
+  if (res.getBody().tokenDemo) {
+    bru.setEnvVar("tokenVerificacion", res.getBody().tokenDemo);
   }
 }
 
@@ -31,7 +39,16 @@ tests {
   test("responde 201", function() {
     expect(res.getStatus()).to.equal(201);
   });
-  test("el rol por defecto es ESTUDIANTE", function() {
-    expect(res.getBody().usuario.rol).to.equal("ESTUDIANTE");
+  test("no abre sesion: la cuenta espera la verificacion del correo", function() {
+    expect(res.getBody().token).to.be.undefined;
+    expect(res.getBody().mensaje).to.contain("revisa tu correo");
   });
+}
+
+docs {
+  Crea la cuenta como ESTUDIANTE sin verificar y dispara el correo con el
+  enlace `https://<dominio>/verificar?token=...`. Hasta abrirlo, el login
+  responde 403. Mientras no exista el servidor de correo, la respuesta trae
+  `tokenDemo` porque `dianova.auth.exponer-token-verificacion=true`; la
+  peticion `09 Verificar correo` lo usa.
 }

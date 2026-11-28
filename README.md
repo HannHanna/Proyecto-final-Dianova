@@ -17,8 +17,8 @@ Este repositorio contiene **la base de datos y el backend**; el frontend (React)
 | Persistencia | Spring Data JPA / Hibernate |
 | Seguridad | Spring Security + JWT (HS256) + BCrypt |
 | Validacion | Bean Validation (Jakarta) |
-| Correo | JavaMailSender + Postfix propio en el VPS (SPF + DKIM) |
-| SMS y WhatsApp | API REST de Twilio |
+| Correo (enlace para verificar la cuenta al registrarse) | JavaMailSender + Postfix propio en el VPS (SPF + DKIM) |
+| SMS (contrasena olvidada) | API REST de Brevo (SMS transaccional) |
 | Pruebas de API | Bruno |
 
 ---
@@ -45,10 +45,12 @@ erDiagram
         bigint id PK
         varchar correo UK
         varchar contrasena_hash "BCrypt coste 10"
-        varchar telefono "E.164, para SMS y WhatsApp"
+        varchar telefono UK "E.164, obligatorio: SMS de recuperacion"
         varchar avatar_url "Imagen de perfil, nullable"
         bigint rol_id FK
         boolean activo
+        boolean correo_verificado "Se activa con el enlace del correo"
+        varchar token_verificacion UK "Token del enlace de registro"
         int token_version "El logout invalida los JWT previos"
         varchar reset_token UK "Recuperacion de contrasena"
         datetime reset_token_expira
@@ -82,8 +84,8 @@ erDiagram
     NOTIFICACIONES {
         bigint id PK
         bigint usuario_id FK
-        varchar canal "CORREO | SMS | WHATSAPP"
-        varchar motivo "BIENVENIDA | RECUPERACION | ..."
+        varchar canal "CORREO | SMS"
+        varchar motivo "BIENVENIDA (correo) | RECUPERACION (SMS)"
         varchar destino
         varchar estado "ENVIADO | FALLIDO | SIMULADO"
         datetime creado_en
@@ -95,12 +97,12 @@ erDiagram
 | # | Tabla | Para que sirve |
 |---|---|---|
 | 1 | `roles` | Catalogo de los tres niveles de acceso. |
-| 2 | `usuarios` | Cuentas: correo, hash BCrypt, telefono para avisos, rol. |
+| 2 | `usuarios` | Cuentas: correo verificado, hash BCrypt, telefono unico para el SMS de recuperacion, rol. |
 | 3 | `materias` | Materias de cada usuario, con profesor y color para la interfaz. |
 | 4 | `tareas` | Entidad central: titulo, descripcion, fecha de entrega, prioridad, estado. |
 | 5 | `etiquetas` | Catalogo simple de etiquetas. |
 | 6 | `tarea_etiquetas` | **Relacion muchos a muchos** entre tareas y etiquetas. |
-| 7 | `notificaciones` | Bitacora de cada correo, SMS y WhatsApp enviado por el sistema y su resultado. |
+| 7 | `notificaciones` | Bitacora de cada correo y SMS enviado por el sistema y su resultado. |
 
 - `roles` **1 : N** `usuarios` — `ON DELETE RESTRICT`: no se borra un rol en uso.
 - `usuarios` **1 : N** `materias` y **1 : N** `tareas` — `ON DELETE CASCADE`.
@@ -119,7 +121,8 @@ no las modifica nunca.
 lleva la version con la que se emitio, todos los tokens anteriores quedan
 invalidos al instante. Cambiar la contrasena o desactivar una cuenta hacen lo
 mismo. La recuperacion usa `reset_token` + `reset_token_expira` en la misma
-fila. Dos columnas en lugar de dos tablas.
+fila, y la verificacion del correo `correo_verificado` + `token_verificacion`.
+Columnas en lugar de tablas.
 
 **Los indices estan hechos para la pantalla de tareas.** Los tres compuestos
 empiezan por `usuario_id` (cada usuario solo ve lo suyo) y terminan en
@@ -134,7 +137,7 @@ KEY idx_tareas_usuario_materia  (usuario_id, materia_id, fecha_entrega)
 
 **Validacion tambien en la base de datos.** Ademas de Bean Validation en los
 DTOs hay cinco `CHECK`: formato de correo, telefono en formato E.164
-(`+52...`, que es lo que piden Twilio y WhatsApp Cloud API), colores
+(`+52...`, con lada internacional para los SMS), colores
 hexadecimales y prioridad dentro del catalogo.
 
 **El calendario no necesita tabla propia.** Lee `tareas.fecha_entrega`; por eso
@@ -161,7 +164,7 @@ cp src/main/resources/application.properties.example src/main/resources/applicat
 #    edita: usuario y contrasena de MySQL, y dianova.jwt.secreto
 #    genera el secreto con:  openssl rand -base64 48
 
-# 3. Arrancar: Flyway aplica V1, V2 y V3 en el primer arranque
+# 3. Arrancar: Flyway aplica V1 a V5 en el primer arranque
 mvn spring-boot:run
 ```
 
@@ -178,6 +181,9 @@ curl http://localhost:8080/api/salud
 | `V1__crear_esquema.sql` | Las 6 tablas, llaves foraneas, indices y 5 `CHECK`. |
 | `V2__datos_iniciales.sql` | Catalogos (roles, etiquetas) y datos de prueba. |
 | `V3__perfil_y_notificaciones.sql` | `usuarios.avatar_url`, tabla `notificaciones`, 4 etiquetas mas y 12 notificaciones de ejemplo. |
+| `V4__quitar_whatsapp_y_recordatorios.sql` | Retira WhatsApp y los recordatorios: ajusta los `CHECK` y el historial de ejemplo. |
+| `V5__comunicacion_registro_y_recuperacion.sql` | Deja dos avisos: correo al registrarse y SMS para la contrasena olvidada (`CHECK` que une cada motivo con su canal). |
+| `V6__verificacion_de_correo_y_telefono.sql` | `correo_verificado` y `token_verificacion`; el telefono pasa a obligatorio y unico. Las cuentas de prueba quedan verificadas. |
 
 Flyway lleva el control en la tabla `flyway_schema_history` y nunca repite una
 migracion ya aplicada. Para volver a empezar de cero: borra la base y vuelve a
@@ -232,7 +238,6 @@ Los demas estudiantes (`mariana.lopez@`, `diego.ramirez@`, `sofia.diaz@`,
 | Resumen | Si | Si | Si |
 | Mi perfil y cambio de contrasena | Si | Si | Si |
 | Bitacora de notificaciones | Todas, filtro `?usuarioId=` | Solo las suyas | Solo las suyas |
-| Recordatorio por correo/SMS/WhatsApp | De sus tareas | De sus tareas | De sus tareas |
 
 Se aplica en dos capas: reglas por ruta en `SecurityConfig` (`SecurityFilterChain`)
 y `@PreAuthorize` en los metodos de `UsuarioController` y `RolController`.
@@ -249,9 +254,10 @@ Base: `http://localhost:8080/api`
 
 | Metodo y ruta | Acceso | Descripcion |
 |---|---|---|
-| `POST /auth/login` | publico | Devuelve el JWT y los datos del usuario |
-| `POST /auth/registro` | publico | Alta de estudiante; responde 201 |
-| `POST /auth/recuperar` | publico | Genera el token de recuperacion |
+| `POST /auth/login` | publico | Devuelve el JWT y los datos del usuario; 403 si el correo no esta verificado |
+| `POST /auth/registro` | publico | Alta de estudiante (telefono obligatorio); responde 201 **sin JWT** y envia el correo con el enlace de verificacion |
+| `POST /auth/verificar` | publico | Recibe el token del enlace y activa la cuenta (un solo uso) |
+| `POST /auth/recuperar` | publico | Recibe el **telefono** registrado, genera el token y lo envia por SMS como enlace |
 | `POST /auth/restablecer` | publico | Cambia la contrasena con ese token |
 | `POST /auth/logout` | autenticado | Invalida el token actual y los anteriores |
 | `GET /auth/yo` | autenticado | Datos del usuario del token |
@@ -274,7 +280,6 @@ El token va en cada peticion protegida como `Authorization: Bearer <token>`.
 | `PATCH /tareas/{id}/completada` | Marca o desmarca la tarea |
 | `GET /tareas/calendario?desde=&hasta=` | Tareas agrupadas por dia |
 | `GET /tareas/etiquetas` | Catalogo de etiquetas |
-| `POST /tareas/{id}/recordatorio` | Envia un recordatorio real. Body `{"canal":"CORREO"|"SMS"|"WHATSAPP"}` |
 | `GET /notificaciones` | Paginado. Filtros: `canal`, `estado`, `q`, `usuarioId` (solo ADMIN) |
 | `GET /resumen` | Contadores y proximas tareas |
 | `GET /usuarios` · `POST` · `GET/PUT/DELETE /usuarios/{id}` | Gestion de usuarios |
@@ -317,7 +322,6 @@ Todos salen en JSON con el codigo correcto, desde un unico `@ControllerAdvice`:
 | 405 / 415 | Metodo HTTP no permitido / cuerpo que no es JSON |
 | 422 | Peticion bien formada que rompe una regla del dominio |
 | 500 | Error inesperado (se registra en el log, no se expone el detalle) |
-| 503 | El servidor de correo o Twilio rechazo el envio (queda como `FALLIDO` en la bitacora) |
 
 ---
 
@@ -333,13 +337,13 @@ variables de entorno) y despues las demas carpetas.
 
 | Carpeta | Que cubre |
 |---|---|
-| `01 Autenticacion` | Login de los tres roles, registro, uso del token, recuperacion, y que el logout deje el token inservible (401) |
+| `01 Autenticacion` | Login de los tres roles, registro y verificacion del correo, uso del token, recuperacion por telefono, y que el logout deje el token inservible (401) |
 | `02 Materias` | CRUD, busqueda y paginacion |
 | `03 Tareas` | CRUD, filtros, paginacion y la relacion N:M con etiquetas |
 | `04 Usuarios (admin)` | Gestion de usuarios y catalogo de roles |
 | `05 Resumen y calendario` | Contadores, calendario y salud |
-| `06 Errores a proposito` | 400 (x3), 401 (x2), 403 (x2), 404 (x3) y 422 (x4) |
-| `07 Perfil y notificaciones` | Perfil, recordatorios por WhatsApp y SMS, bitacora del usuario y del admin |
+| `06 Errores a proposito` | 400 (x2), 401 (x2), 403 (x2), 404 (x3) y 422 (x4) |
+| `07 Perfil y notificaciones` | Perfil, bitacora de correos y SMS del usuario y del admin |
 
 ### Evidencias de las pruebas en Bruno
 
@@ -404,17 +408,29 @@ Todo aviso sale de `NotificacionService` y queda registrado en la tabla
 `notificaciones` con su resultado. Ninguno se manda a mano: los dispara una
 accion real del sistema.
 
-| Accion del sistema | Correo | SMS | WhatsApp |
-|---|---|---|---|
-| Registro de una cuenta (`POST /auth/registro`) | Bienvenida | | Bienvenida |
-| Recuperar contrasena (`POST /auth/recuperar`) | Enlace para restablecer | Alerta de la solicitud | |
-| Contrasena cambiada (restablecer o desde el perfil) | Aviso de seguridad | Aviso de seguridad | |
-| Boton "Recordarme" de una tarea (`POST /tareas/{id}/recordatorio`) | Segun el canal elegido | Segun el canal elegido | Segun el canal elegido |
-| Recordatorio automatico diario, 8:00 (`@Scheduled`) | Si no hay telefono | | Entregas de las proximas 24 h |
+El sistema envia exactamente dos avisos, cada uno en su canal:
 
-- Los avisos de registro y contrasena se publican como evento y se envian
+| Accion del sistema | Canal | Contenido |
+|---|---|---|
+| Registro de una cuenta (`POST /auth/registro`) | **Correo** (Postfix) | Enlace `https://<dominio>/verificar?token=...` para activar la cuenta |
+| Contrasena olvidada (`POST /auth/recuperar` con el telefono) | **SMS** (Brevo) | Enlace `https://<dominio>/restablecer?token=...`, vence en 30 min |
+
+La base lo hace cumplir con un `CHECK`: un registro de `BIENVENIDA` solo
+puede ser `CORREO` y uno de `RECUPERACION` solo puede ser `SMS`.
+
+Flujo completo, como en cualquier pagina web:
+
+1. El estudiante llena el formulario de crear cuenta (nombre, correo,
+   contrasena y telefono). La cuenta queda **sin verificar** y le llega el correo.
+2. Abre el enlace: la pagina `/verificar` del frontend llama a
+   `POST /auth/verificar` y la cuenta se activa. Antes de eso el login da 403.
+3. Si olvida la contrasena, en `/recuperar` escribe su telefono y recibe un
+   SMS con el enlace a `/restablecer`, donde crea una nueva. Si el numero no
+   existe la respuesta es la misma (no revela que cuentas hay) y no sale SMS.
+
+- Los avisos se publican como evento y se envian
   **despues del commit y en otro hilo** (`@TransactionalEventListener` +
-  `@Async`): la respuesta HTTP no espera al servidor de correo ni a Twilio.
+  `@Async`): la respuesta HTTP no espera al servidor de correo ni a Brevo.
 - Cada canal se enciende en `application.properties`. Apagado, el mensaje se
   registra como `SIMULADO` y no sale: asi se desarrolla en local sin
   credenciales.
@@ -433,24 +449,23 @@ accion real del sistema.
    dianova.notificaciones.correo.remitente=no-reply@<dominio>
    spring.mail.host=localhost
    spring.mail.port=25
-   dianova.auth.exponer-token-recuperacion=false
-   dianova.notificaciones.frontend-url=https://<dominio>
    ```
-2. **SMS y WhatsApp** — con las credenciales de la consola de Twilio:
+2. **SMS** — con una API key de Brevo (*SMTP & API → API Keys*) y creditos de
+   SMS comprados en la cuenta:
    ```properties
-   dianova.notificaciones.twilio.habilitado=true
-   dianova.notificaciones.twilio.account-sid=AC...
-   dianova.notificaciones.twilio.auth-token=...
-   dianova.notificaciones.twilio.numero-sms=+1...
-   dianova.notificaciones.twilio.numero-whatsapp=+14155238886
+   dianova.notificaciones.brevo.habilitado=true
+   dianova.notificaciones.brevo.api-key=xkeysib-...
+   dianova.notificaciones.brevo.remitente=Dianova
+   dianova.notificaciones.frontend-url=https://<dominio>
+   dianova.auth.exponer-token-recuperacion=false
+   dianova.auth.exponer-token-verificacion=false
    ```
-   En el sandbox de WhatsApp, cada numero que vaya a recibir mensajes debe
-   enviar antes `join <codigo>` al +14155238886. Con cuenta de prueba, Twilio
-   solo entrega SMS a numeros verificados en la consola.
-3. **Recordatorio diario**: `dianova.notificaciones.recordatorios.habilitado=true`.
+   El backend llama a `POST https://api.brevo.com/v3/transactionalSMS/send`
+   con el header `api-key`; el numero se manda con lada y sin el `+`.
+   Brevo no se usa para el correo: la rubrica exige Postfix propio.
 
 ## Pendientes
 
-- [ ] **Frontend** React + Vite.
-- [ ] **VPS**: Postfix con SPF/DKIM, credenciales de Twilio, MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt.
+- [ ] **Frontend** React + Vite: ya tiene login, registro, verificacion de correo, recuperar y restablecer contrasena; faltan pantallas por terminar.
+- [ ] **VPS**: Postfix con SPF/DKIM, API key de Brevo, MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt.
 - [ ] Enlaces del README: prototipo de Figma, tablero de GitHub Projects y URL del proyecto desplegado.

@@ -17,10 +17,12 @@ erDiagram
         bigint id PK
         varchar correo UK
         varchar contrasena_hash "BCrypt coste 10"
-        varchar telefono "E.164, para SMS y WhatsApp"
+        varchar telefono UK "E.164, obligatorio: SMS de recuperacion"
         varchar avatar_url "Imagen de perfil, nullable"
         bigint rol_id FK
         boolean activo
+        boolean correo_verificado "Se activa con el enlace del correo"
+        varchar token_verificacion UK "Token del enlace de registro"
         int token_version "El logout invalida los JWT previos"
         varchar reset_token UK "Recuperacion de contrasena"
         datetime reset_token_expira
@@ -54,8 +56,8 @@ erDiagram
     NOTIFICACIONES {
         bigint id PK
         bigint usuario_id FK
-        varchar canal "CORREO | SMS | WHATSAPP"
-        varchar motivo "BIENVENIDA | RECUPERACION | ..."
+        varchar canal "CORREO | SMS"
+        varchar motivo "BIENVENIDA (correo) | RECUPERACION (SMS)"
         varchar destino
         varchar estado "ENVIADO | FALLIDO | SIMULADO"
         datetime creado_en

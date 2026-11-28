@@ -25,7 +25,7 @@ export function validarContrasena(contrasena) {
 }
 
 export function validarTelefono(telefono) {
-  if (!telefono || !telefono.trim()) return '';
+  if (!telefono || !telefono.trim()) return 'El teléfono es obligatorio.';
   if (!/^\+[0-9]{10,15}$/.test(telefono.trim())) {
     return 'Usa formato internacional, por ejemplo +525512345678.';
   }

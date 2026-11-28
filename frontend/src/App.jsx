@@ -5,6 +5,9 @@ import AppLayout from './layouts/AppLayout';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import VerificarCorreoPage from './pages/VerificarCorreoPage';
+import RecuperarPage from './pages/RecuperarPage';
+import RestablecerPage from './pages/RestablecerPage';
 import ResumenPage from './pages/ResumenPage';
 import TareasPage from './pages/TareasPage';
 import MateriasPage from './pages/MateriasPage';
@@ -18,6 +21,9 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/registro" element={<RegisterPage />} />
+          <Route path="/verificar" element={<VerificarCorreoPage />} />
+          <Route path="/recuperar" element={<RecuperarPage />} />
+          <Route path="/restablecer" element={<RestablecerPage />} />
 
           <Route
             path="/app"

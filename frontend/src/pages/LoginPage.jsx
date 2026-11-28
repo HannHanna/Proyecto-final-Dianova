@@ -101,6 +101,9 @@ export default function LoginPage() {
               }}
             />
             {errorPass && <div className="error-campo">{errorPass}</div>}
+            <div style={{ textAlign: 'right', marginTop: '0.35rem', fontSize: '0.85rem' }}>
+              <Link to="/recuperar" style={{ color: 'var(--guinda)' }}>¿Olvidaste tu contraseña?</Link>
+            </div>
           </div>
 
           <button type="submit" className="btn-primario" style={{ width: '100%', marginTop: '0.5rem' }} disabled={enviando}>

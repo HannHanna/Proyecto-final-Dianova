@@ -50,11 +50,9 @@ export function AuthProvider({ children }) {
     return data.usuario;
   };
 
+  // El registro no abre sesión: la cuenta se activa con el enlace que llega al correo.
   const registro = async (payload) => {
     const { data } = await api.post('/auth/registro', payload);
-    if (data.token && data.usuario) {
-      guardarSesion(data.token, data.usuario);
-    }
     return data;
   };
 

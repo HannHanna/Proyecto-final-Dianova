@@ -19,7 +19,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @EntityGraph(attributePaths = "rol")
     Optional<Usuario> findByResetToken(String resetToken);
 
+    @EntityGraph(attributePaths = "rol")
+    Optional<Usuario> findByTelefono(String telefono);
+
+    Optional<Usuario> findByTokenVerificacion(String tokenVerificacion);
+
     boolean existsByCorreo(String correo);
+
+    boolean existsByTelefono(String telefono);
+
+    boolean existsByTelefonoAndIdNot(String telefono, Long id);
 
     @EntityGraph(attributePaths = "rol")
     Optional<Usuario> findWithRolById(Long id);

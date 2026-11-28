@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Autenticacion. Las rutas /login, /registro, /recuperar y /restablecer son
+ * Autenticacion. Las rutas /login, /registro, /verificar, /recuperar y /restablecer son
  * publicas; /logout y /yo exigen el token en el header Authorization.
  */
 @RestController
@@ -31,10 +31,16 @@ public class AuthController {
         return auth.login(peticion);
     }
 
+    /** 201: la cuenta queda creada pero sin verificar; el enlace llega por correo. */
     @PostMapping("/registro")
-    public ResponseEntity<AuthDtos.TokenRespuesta> registro(
+    public ResponseEntity<AuthDtos.AvisoRespuesta> registro(
             @Valid @RequestBody AuthDtos.RegistroRequest peticion) {
         return ResponseEntity.status(HttpStatus.CREATED).body(auth.registro(peticion));
+    }
+
+    @PostMapping("/verificar")
+    public AuthDtos.MensajeRespuesta verificar(@Valid @RequestBody AuthDtos.VerificarRequest peticion) {
+        return auth.verificar(peticion);
     }
 
     @PostMapping("/logout")
@@ -48,7 +54,7 @@ public class AuthController {
     }
 
     @PostMapping("/recuperar")
-    public AuthDtos.RecuperarRespuesta recuperar(
+    public AuthDtos.AvisoRespuesta recuperar(
             @Valid @RequestBody AuthDtos.RecuperarRequest peticion) {
         return auth.recuperar(peticion);
     }

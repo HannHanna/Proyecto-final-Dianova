@@ -93,6 +93,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/registro",
+                                "/auth/verificar",
                                 "/auth/recuperar",
                                 "/auth/restablecer",
                                 "/salud").permitAll()

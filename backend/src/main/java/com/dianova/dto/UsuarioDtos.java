@@ -60,7 +60,8 @@ public final class UsuarioDtos {
             @ContrasenaSegura
             String contrasena,
 
-            @Pattern(regexp = "^$|^\\+[0-9]{10,15}$",
+            @NotBlank(message = "El telefono es obligatorio")
+            @Pattern(regexp = "^\\+[0-9]{10,15}$",
                      message = "El telefono debe ir en formato internacional, por ejemplo +525512345678")
             String telefono,
 
@@ -77,7 +78,8 @@ public final class UsuarioDtos {
             @Size(min = 3, max = 120, message = "El nombre debe tener entre 3 y 120 caracteres")
             String nombreCompleto,
 
-            @Pattern(regexp = "^$|^\\+[0-9]{10,15}$",
+            @NotBlank(message = "El telefono es obligatorio")
+            @Pattern(regexp = "^\\+[0-9]{10,15}$",
                      message = "El telefono debe ir en formato internacional, por ejemplo +525512345678")
             String telefono,
 

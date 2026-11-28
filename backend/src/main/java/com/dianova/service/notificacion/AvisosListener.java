@@ -15,9 +15,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Traduce cada accion del sistema en sus avisos:
- *   registro              -> correo de bienvenida + WhatsApp de bienvenida
- *   recuperar contrasena  -> correo con el enlace + SMS de alerta
- *   contrasena cambiada   -> SMS de seguridad + correo
+ *   registro              -> correo con el enlace para verificar la cuenta
+ *   contrasena olvidada   -> SMS con el enlace para restablecerla
  *
  * AFTER_COMMIT: si la transaccion se revierte no se avisa de algo que no paso.
  * @Async: el usuario recibe la respuesta HTTP sin esperar a los proveedores.
@@ -48,27 +47,24 @@ public class AvisosListener {
         }
         MotivoNotificacion motivo = evento.motivo();
         switch (motivo) {
-            case BIENVENIDA -> {
-                notificaciones.enviarSiSePuede(usuario, CanalNotificacion.CORREO, motivo, Plantillas.bienvenida(usuario));
-                notificaciones.enviarSiSePuede(usuario, CanalNotificacion.WHATSAPP, motivo, Plantillas.bienvenida(usuario));
-            }
+            case BIENVENIDA -> notificaciones.enviarSiSePuede(
+                    usuario, CanalNotificacion.CORREO, motivo,
+                    Plantillas.bienvenida(usuario, enlace("/verificar", evento.token())));
             case RECUPERACION -> {
-                String enlace = UriComponentsBuilder
-                        .fromUriString(propiedades.getNotificaciones().getFrontendUrl())
-                        .path("/restablecer")
-                        .queryParam("token", evento.tokenRecuperacion())
-                        .toUriString();
                 long minutos = propiedades.getAuth().getMinutosTokenRecuperacion();
-                notificaciones.enviarSiSePuede(usuario, CanalNotificacion.CORREO, motivo,
-                        Plantillas.recuperacion(usuario, enlace, minutos));
-                notificaciones.enviarSiSePuede(usuario, CanalNotificacion.SMS, motivo,
-                        Plantillas.recuperacionSms(usuario));
+                notificaciones.enviarSiSePuede(
+                        usuario, CanalNotificacion.SMS, motivo,
+                        Plantillas.recuperacionSms(enlace("/restablecer", evento.token()), minutos));
             }
-            case CONTRASENA_CAMBIADA -> {
-                notificaciones.enviarSiSePuede(usuario, CanalNotificacion.SMS, motivo, Plantillas.contrasenaCambiada(usuario));
-                notificaciones.enviarSiSePuede(usuario, CanalNotificacion.CORREO, motivo, Plantillas.contrasenaCambiada(usuario));
-            }
-            case RECORDATORIO -> log.debug("Los recordatorios no llegan por evento");
         }
+    }
+
+    /** Enlace a una pagina del frontend con el token: https://<dominio>/verificar?token=... */
+    private String enlace(String ruta, String token) {
+        return UriComponentsBuilder
+                .fromUriString(propiedades.getNotificaciones().getFrontendUrl())
+                .path(ruta)
+                .queryParam("token", token)
+                .toUriString();
     }
 }

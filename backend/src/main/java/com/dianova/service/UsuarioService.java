@@ -77,14 +77,20 @@ public class UsuarioService {
         if (usuarios.existsByCorreo(correo)) {
             throw new ReglaNegocioException("correo", "Ese correo ya esta registrado");
         }
+        String telefono = peticion.telefono().trim();
+        if (usuarios.existsByTelefono(telefono)) {
+            throw new ReglaNegocioException("telefono", "Ese telefono ya esta registrado");
+        }
 
         Usuario usuario = new Usuario();
         usuario.setNombreCompleto(peticion.nombreCompleto().trim());
         usuario.setCorreo(correo);
         usuario.setContrasenaHash(encoder.encode(peticion.contrasena()));
-        usuario.setTelefono(Consultas.limpiar(peticion.telefono()));
+        usuario.setTelefono(telefono);
         usuario.setRol(buscarRol(peticion.rol()));
         usuario.setActivo(true);
+        // La cuenta la crea el ADMIN: no hace falta confirmar el correo.
+        usuario.setCorreoVerificado(true);
 
         return UsuarioDtos.UsuarioDto.de(usuarios.save(usuario));
     }
@@ -110,8 +116,12 @@ public class UsuarioService {
             throw new ReglaNegocioException("activo", "No puedes desactivar tu propia cuenta");
         }
 
+        String telefono = peticion.telefono().trim();
+        if (usuarios.existsByTelefonoAndIdNot(telefono, usuario.getId())) {
+            throw new ReglaNegocioException("telefono", "Ese telefono ya esta registrado");
+        }
         usuario.setNombreCompleto(peticion.nombreCompleto().trim());
-        usuario.setTelefono(Consultas.limpiar(peticion.telefono()));
+        usuario.setTelefono(telefono);
         usuario.setRol(buscarRol(peticion.rol()));
 
         boolean quedaInactivo = Boolean.FALSE.equals(peticion.activo());

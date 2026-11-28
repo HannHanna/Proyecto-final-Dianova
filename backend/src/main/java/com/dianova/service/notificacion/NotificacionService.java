@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Set;
 
 /**
- * Punto unico de salida de correos, SMS y WhatsApp. Cada intento queda en
+ * Punto unico de salida de correos y SMS. Cada intento queda en
  * la tabla notificaciones con su resultado (ENVIADO, FALLIDO o SIMULADO).
  *
  * enviar() nunca lanza por un fallo del proveedor: lo registra como FALLIDO
@@ -35,14 +35,14 @@ public class NotificacionService {
 
     private final NotificacionRepository notificaciones;
     private final CanalCorreo correo;
-    private final CanalTwilio twilio;
+    private final CanalBrevo brevo;
 
     public NotificacionService(NotificacionRepository notificaciones,
                                CanalCorreo correo,
-                               CanalTwilio twilio) {
+                               CanalBrevo brevo) {
         this.notificaciones = notificaciones;
         this.correo = correo;
-        this.twilio = twilio;
+        this.brevo = brevo;
     }
 
     /** Un mensaje listo para enviar: el HTML solo se usa en el correo. */
@@ -77,11 +77,10 @@ public class NotificacionService {
                     correo.enviar(destino, mensaje.asunto(), mensaje.texto(), mensaje.html());
                     yield null;
                 }
-                case SMS -> twilio.enviarSms(destino, mensaje.texto());
-                case WHATSAPP -> twilio.enviarWhatsapp(destino, mensaje.texto());
+                case SMS -> brevo.enviarSms(destino, mensaje.texto());
             };
             registro.setEstado(EstadoNotificacion.ENVIADO);
-            registro.setDetalle(referencia == null ? null : "SID " + referencia);
+            registro.setDetalle(referencia == null ? null : "messageId " + referencia);
         } catch (Exception fallo) {
             log.warn("No se pudo enviar {} a {}: {}", canal, destino, fallo.getMessage());
             registro.setEstado(EstadoNotificacion.FALLIDO);
@@ -117,7 +116,7 @@ public class NotificacionService {
     }
 
     private boolean canalHabilitado(CanalNotificacion canal) {
-        return canal == CanalNotificacion.CORREO ? correo.habilitado() : twilio.habilitado();
+        return canal == CanalNotificacion.CORREO ? correo.habilitado() : brevo.habilitado();
     }
 
     private static <E extends Enum<E>> E aEnum(Class<E> tipo, String valor, String campo) {

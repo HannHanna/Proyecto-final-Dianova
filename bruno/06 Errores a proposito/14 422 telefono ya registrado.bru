@@ -1,0 +1,42 @@
+meta {
+  name: 14 422 telefono ya registrado
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/auth/registro
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+script:pre-request {
+  bru.setVar("correoTelRepetido", "telrepetido." + Date.now() + "@alumno.mx");
+}
+
+body:json {
+  {
+    "nombreCompleto": "Telefono Repetido",
+    "correo": "{{correoTelRepetido}}",
+    "contrasena": "Repetido#2026",
+    "telefono": "+525512340001"
+  }
+}
+
+tests {
+  test("responde 422", function() {
+    expect(res.getStatus()).to.equal(422);
+  });
+  test("senala el campo telefono", function() {
+    expect(res.getBody().detalles[0].campo).to.equal("telefono");
+  });
+}
+
+docs {
+  El telefono es unico porque con el se recupera la contrasena por SMS:
+  +525512340001 ya pertenece al administrador.
+}

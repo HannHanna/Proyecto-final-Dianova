@@ -1,0 +1,33 @@
+meta {
+  name: 09 Verificar correo del registro
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/auth/verificar
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "token": "{{tokenVerificacion}}"
+  }
+}
+
+tests {
+  test("responde 200 y la cuenta queda activa", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().mensaje).to.contain("Correo confirmado");
+  });
+}
+
+docs {
+  Es lo que hace la pagina /verificar del frontend al abrir el enlace del
+  correo. El token se usa una sola vez: repetir la peticion da 422.
+}

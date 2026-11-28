@@ -45,7 +45,7 @@ class ContrasenaSeguraValidatorTest {
 
     @Test
     void registroReportaCampoContrasena() {
-        var peticion = new AuthDtos.RegistroRequest("Ana Torres", "ana@alumno.mx", "debil", null);
+        var peticion = new AuthDtos.RegistroRequest("Ana Torres", "ana@alumno.mx", "debil", "+525512345678");
         Set<ConstraintViolation<AuthDtos.RegistroRequest>> errores = validador.validate(peticion);
         assertThat(errores).extracting(v -> v.getPropertyPath().toString()).containsExactly("contrasena");
     }
