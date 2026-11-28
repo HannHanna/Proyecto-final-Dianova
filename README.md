@@ -1,4 +1,4 @@
-# Dianova — API
+# Dianova
 
 Organizador academico: un estudiante registra sus **materias**, da de alta sus
 **tareas** con fecha de entrega y prioridad, las etiqueta, filtra el listado y
@@ -9,10 +9,68 @@ acceso: administrador, docente y estudiante.
 |---|---|
 | Proyecto desplegado (HTTPS) | **[https://dianovaa.com](https://dianovaa.com)** |
 | URL base de la API | **`https://dianovaa.com/api`** (salud: [`GET /api/salud`](https://dianovaa.com/api/salud)) |
+| Prototipo navegable en Figma | **[Dianova en Figma](https://www.figma.com/design/Sz5DqCOxJm5mjzAloVFSTB/Login?node-id=0-1&p=f)** |
 | Tablero de GitHub Projects | [Proyecto Final Dianova](https://github.com/users/HannHanna/projects/3) |
-| Prototipo en Figma | *(enlace pendiente)* |
+| Repositorio | [HannHanna/Proyecto-final-Dianova](https://github.com/HannHanna/Proyecto-final-Dianova) |
+| Cuenta para evaluar | `admin@dianova.app` / `Dianova#2026` (todas las cuentas en [Credenciales de prueba](#credenciales-de-prueba)) |
 
-El repositorio tiene la base de datos y el backend (`backend/`), el frontend en React (`frontend/`), la coleccion de Bruno (`bruno/`) y los archivos de despliegue (`deploy/`).
+## Contenido
+
+1. [Equipo y organizacion](#equipo-y-organizacion)
+2. [Estructura del repositorio](#estructura-del-repositorio)
+3. [Tecnologias](#tecnologias)
+4. [Diseno: prototipo, paleta y logotipo](#diseno-prototipo-paleta-y-logotipo)
+5. [Frontend](#frontend)
+6. [Diagrama Entidad-Relacion](#diagrama-entidad-relacion)
+7. [Instalacion local](#instalacion-local)
+8. [Credenciales de prueba](#credenciales-de-prueba)
+9. [Roles y permisos](#roles-y-permisos)
+10. [API REST](#api-rest)
+11. [Pruebas](#pruebas)
+12. [Respaldo de la base de datos](#respaldo-de-la-base-de-datos)
+13. [Seguridad](#seguridad)
+14. [Comunicacion con el usuario](#comunicacion-con-el-usuario)
+15. [Despliegue en el VPS](#despliegue-en-el-vps)
+16. [Pendientes](#pendientes)
+
+---
+
+## Equipo y organizacion
+
+| Integrante (GitHub) | Responsabilidad |
+|---|---|
+| [@pavelrami](https://github.com/pavelrami) | Base de datos, usuarios y roles, backend (API REST, seguridad), comunicacion (correo y SMS), despliegue en el VPS y documentacion |
+| [@HannHanna](https://github.com/HannHanna) | Frontend en React, prototipo en Figma, paleta y logotipo |
+
+El trabajo se organiza en el tablero de
+**[GitHub Projects](https://github.com/users/HannHanna/projects/3)**: cada
+funcionalidad es una tarjeta que avanza por las columnas del tablero hasta
+*Done*, y los commits del repositorio corresponden a esas tarjetas.
+
+## Estructura del repositorio
+
+```
+Proyecto-final-Dianova/
+├── backend/                 API REST en Spring Boot
+│   └── src/main/
+│       ├── java/...         controladores, servicios, repositorios, seguridad, DTOs
+│       └── resources/
+│           ├── db/migration/            V1 a V6 (Flyway)
+│           └── application.properties.example
+├── frontend/                React + Vite
+│   └── src/
+│       ├── api/client.js    Axios con el token y el manejo de errores
+│       ├── context/         AuthContext (sesion, login, logout)
+│       ├── components/      ProtectedRoute, ConfirmModal, AuthMarco
+│       ├── layouts/         AppLayout (barra lateral + barra superior)
+│       ├── pages/           una pagina por pantalla
+│       ├── styles/          dianova.css (paleta y componentes)
+│       └── utils/           validaciones.js
+├── bruno/                   coleccion de pruebas (entornos Local y VPS)
+├── database/                verificar.sql, pruebas_restricciones.sql, respaldo
+├── deploy/                  servicio systemd, sitio de Nginx, plantilla de configuracion
+└── docs/evidencias/         capturas de las pruebas
+```
 
 ## Tecnologias
 
@@ -24,9 +82,132 @@ El repositorio tiene la base de datos y el backend (`backend/`), el frontend en 
 | Persistencia | Spring Data JPA / Hibernate |
 | Seguridad | Spring Security + JWT (HS256) + BCrypt |
 | Validacion | Bean Validation (Jakarta) |
+| Frontend | React 19 + Vite 8 + React Router 7 + Axios |
 | Correo (enlace para verificar la cuenta al registrarse) | JavaMailSender + Postfix propio en el VPS (SPF + DKIM) |
 | SMS (contrasena olvidada) | API REST de Brevo (SMS transaccional) |
+| Servidor | VPS Ubuntu 24.04, Nginx, systemd, HTTPS con Let's Encrypt (Certbot) |
 | Pruebas de API | Bruno |
+| Diseno y organizacion | Figma, GitHub Projects |
+
+---
+
+## Diseno: prototipo, paleta y logotipo
+
+### Prototipo en Figma
+
+**[Abrir el prototipo](https://www.figma.com/design/Sz5DqCOxJm5mjzAloVFSTB/Login?node-id=0-1&p=f)**
+(para navegarlo: boton *Present* / ▶ en la esquina superior derecha).
+
+| Pantalla en Figma | Pagina del frontend |
+|---|---|
+| Frame Login · Dianova 01 - Login | `/login` |
+| Dianova 02 - Recuperar contrasena | `/recuperar` y `/restablecer` |
+| Frame Dashboard · Dianova 03 - Dashboard | `/app/resumen` |
+| Frame Tabla (Gestion de usuarios) | `/app/usuarios` |
+| Dianova 05 - Calendario | `/app/calendario` |
+| Dianova 04, 06, 07 y 08 | Tareas, materias y vistas complementarias |
+
+El prototipo se hizo antes del codigo y fija la estructura que sigue el
+frontend: barra lateral oscura con la navegacion, barra superior con el
+usuario y area de contenido clara con tarjetas.
+
+### Paleta de colores
+
+Definida como variables CSS en [`frontend/src/styles/dianova.css`](frontend/src/styles/dianova.css),
+las mismas que usa el prototipo:
+
+| Color | Variable | Hex | Uso |
+|---|---|---|---|
+| Crema | `--bg-crema` | `#f8f3e8` | Fondo general |
+| Blanco | `--bg-tarjeta` | `#ffffff` | Tarjetas, tablas y formularios |
+| Arena | `--bg-suave` | `#f2e8d5` | Barra lateral de la app y tarjeta de acceso |
+| Cafe oscuro | `--marron-oscuro` | `#3b2416` | Marca "Dianova" y titulos; barra lateral en el prototipo |
+| Cafe medio | `--marron-medio` | `#6e472b` | Panel izquierdo de login y registro |
+| Guinda | `--guinda` / `--guinda-hover` | `#631d19` / `#4b1512` | Botones principales, avatar y enlace activo del menu |
+| Dorado | `--dorado` | `#c69c53` | Acentos del prototipo (tarjetas destacadas, recordatorios) |
+| Texto | `--texto` / `--texto-muted` | `#231811` / `#6c5b4f` | Texto principal y secundario |
+| Borde | `--borde` | `#e4d8c3` | Separadores y contornos de campos |
+| Error / Exito | `--error` / `--exito` | `#b91c1c` / `#15803d` | Mensajes de validacion y confirmacion |
+
+**Por que esta paleta:**
+
+- **Colores calidos y sobrios.** El cafe y el guinda remiten a lo academico
+  (cuero, madera, papel de biblioteca) y transmiten seriedad sin el tono frio
+  de las paletas azules tipicas de los sistemas administrativos.
+- **Fondo crema en lugar de blanco puro.** Cansa menos la vista en sesiones
+  largas de estudio; el blanco queda solo para las tarjetas, que asi resaltan
+  sobre el fondo.
+- **Un solo color de accion.** El guinda se reserva para botones principales y
+  el elemento activo del menu, asi el usuario siempre sabe donde hacer clic. El
+  dorado acompana como acento sin competir con el.
+- **Contraste accesible (WCAG 2.1).** Medido con la formula de luminancia
+  relativa:
+
+  | Combinacion | Contraste | Nivel |
+  |---|---|---|
+  | Texto `#231811` sobre crema `#f8f3e8` | 15.7 : 1 | AAA |
+  | Blanco sobre guinda `#631d19` (botones) | 12.2 : 1 | AAA |
+  | Crema sobre cafe oscuro `#3b2416` | 13.1 : 1 | AAA |
+  | Cafe medio `#6e472b` sobre blanco | 8.1 : 1 | AAA |
+  | Texto secundario `#6c5b4f` sobre crema | 5.8 : 1 | AA |
+  | Dorado `#c69c53` sobre cafe oscuro | 5.7 : 1 | AA |
+
+- **Rojo y verde solo para estados** (error y exito), nunca como decoracion,
+  para que conserven su significado.
+
+### Logotipo
+
+El logotipo de Dianova es propio y esta en el archivo de Figma: la palabra
+**Dianova** acompanada de su icono, en los colores de la paleta. En la
+aplicacion aparece como marca en la barra lateral y en las pantallas de
+acceso.
+
+---
+
+## Frontend
+
+Aplicacion de una sola pagina (SPA) en React que consume la API con Axios.
+
+| Ruta | Pantalla | Acceso |
+|---|---|---|
+| `/` | Inicio | publico |
+| `/login` | Iniciar sesion | publico |
+| `/registro` | Crear cuenta (nombre, correo, telefono, contrasena) | publico |
+| `/verificar?token=` | Activa la cuenta con el enlace del correo | publico |
+| `/recuperar` | Pide el telefono para enviar el SMS | publico |
+| `/restablecer?token=` | Nueva contrasena con el enlace del SMS | publico |
+| `/app/resumen` | Contadores y proximas entregas | autenticado |
+| `/app/tareas` | CRUD de tareas con filtros y paginacion | autenticado |
+| `/app/materias` | CRUD de materias | autenticado |
+| `/app/calendario` | Entregas del mes por dia | autenticado |
+| `/app/perfil` | Editar datos y cambiar contrasena | autenticado |
+| `/app/usuarios` | ADMIN: gestion completa de usuarios · DOCENTE: consulta de estudiantes | ADMIN y DOCENTE |
+
+Lo que cumple la interfaz:
+
+- **Rutas protegidas.** `ProtectedRoute` manda al login a quien no tiene
+  sesion y bloquea por rol (`rolesPermitidos`). El menu solo muestra los
+  enlaces que el rol puede usar; aunque alguien escriba la URL a mano, la API
+  responde 403.
+- **Sesion.** `AuthContext` guarda el JWT, lo valida al recargar con
+  `GET /auth/yo` y lo limpia si ya no sirve. Axios agrega el header
+  `Authorization` en cada peticion.
+- **Validaciones debajo de cada campo**, mientras se escribe, con las mismas
+  reglas que el backend (correo, telefono E.164, contrasena segura con su lista
+  de requisitos en vivo). Los errores que devuelve el servidor (`detalles`) se
+  colocan tambien bajo el campo que corresponde. Ningun `alert()`.
+- **Paginacion y filtros en el servidor.** Tareas y usuarios piden solo la
+  pagina visible (`page`, `size`) con sus filtros (texto, materia, estado,
+  prioridad, rol, activo); nunca se descarga la tabla completa. Materias usa
+  `/materias/mias` porque cada estudiante tiene pocas.
+- **Barra de navegacion** con el panel segun el rol, avatar (foto o
+  iniciales), nombre que lleva a *Mi perfil*, y cerrar sesion.
+- **Confirmacion antes de borrar** con un modal propio (`ConfirmModal`).
+- **Estados de carga** ("Cargando...") y botones deshabilitados mientras se
+  guarda, para evitar envios dobles.
+- **Responsivo**: puntos de corte en 860 px y 1024 px; bajo 860 px la barra
+  lateral pasa arriba con el menu en fila y las pantallas de acceso quedan en
+  una sola columna.
 
 ---
 
@@ -159,7 +340,14 @@ para las tareas y una para todas sus etiquetas, no once.
 
 ## Instalacion local
 
-Requisitos: **Java 21**, **Maven 3.9+** y **MySQL 8** (no MariaDB; comprueba con `mysql -V`).
+Requisitos: **Java 21**, **Maven 3.9+**, **MySQL 8** (no MariaDB; comprueba con `mysql -V`) y **Node.js 20+**.
+
+```bash
+git clone https://github.com/HannHanna/Proyecto-final-Dianova.git
+cd Proyecto-final-Dianova
+```
+
+### Backend
 
 ```bash
 # 1. Crear la base vacia (las tablas las crea Flyway al arrancar)
@@ -171,7 +359,7 @@ cp src/main/resources/application.properties.example src/main/resources/applicat
 #    edita: usuario y contrasena de MySQL, y dianova.jwt.secreto
 #    genera el secreto con:  openssl rand -base64 48
 
-# 3. Arrancar: Flyway aplica V1 a V5 en el primer arranque
+# 3. Arrancar: Flyway aplica V1 a V6 en el primer arranque
 mvn spring-boot:run
 ```
 
@@ -180,6 +368,29 @@ La API queda en `http://localhost:8080/api`. Comprobacion rapida:
 ```bash
 curl http://localhost:8080/api/salud
 ```
+
+En local el correo y el SMS estan apagados: los avisos quedan como `SIMULADO`
+y la respuesta del registro trae el token de verificacion (`tokenDemo`) para
+poder activar la cuenta sin servidor de correo.
+
+### Frontend
+
+En otra terminal, con el backend corriendo:
+
+```bash
+cd frontend
+npm ci            # instala las dependencias exactas del package-lock.json
+npm run dev       # http://localhost:5173
+```
+
+Por defecto apunta a `http://localhost:8080/api`. Para otra API se define
+`VITE_API_URL` (por ejemplo en `frontend/.env.local`):
+
+```bash
+VITE_API_URL=http://localhost:8080/api
+```
+
+Build de produccion: `VITE_API_URL=/api npm run build` (sale en `frontend/dist/`).
 
 ### Migraciones
 
@@ -255,7 +466,10 @@ recibe **404**, no 403, para no revelar que el recurso existe.
 
 ## API REST
 
-Base: `http://localhost:8080/api`
+| Entorno | URL base |
+|---|---|
+| Produccion | `https://dianovaa.com/api` |
+| Local | `http://localhost:8080/api` |
 
 ### Autenticacion
 
@@ -337,7 +551,8 @@ Todos salen en JSON con el codigo correcto, desde un unico `@ControllerAdvice`:
 ### API con Bruno
 
 La coleccion esta versionada en `bruno/`. Abre Bruno, *Open Collection*,
-elige esa carpeta y selecciona el entorno **Local**.
+elige esa carpeta y selecciona el entorno **Local** (API en tu maquina) o
+**VPS** (API desplegada en `https://dianovaa.com/api`).
 
 Orden: corre primero **01 Autenticacion** completo (guarda los tokens en
 variables de entorno) y despues las demas carpetas.
@@ -468,19 +683,25 @@ Registros DNS de `dianovaa.com`:
 Comprobado con un correo real: Gmail reporta **SPF PASS, DKIM PASS (dianovaa.com) y DMARC PASS**,
 y el correo de verificacion del registro llega a la bandeja de entrada.
 
-1. **SMS** — con una API key de Brevo (*SMTP & API → API Keys*) y creditos de
-   SMS comprados en la cuenta:
-   ```properties
-   dianova.notificaciones.brevo.habilitado=true
-   dianova.notificaciones.brevo.api-key=xkeysib-...
-   dianova.notificaciones.brevo.remitente=Dianova
-   dianova.notificaciones.frontend-url=https://<dominio>
-   dianova.auth.exponer-token-recuperacion=false
-   dianova.auth.exponer-token-verificacion=false
-   ```
-   El backend llama a `POST https://api.brevo.com/v3/transactionalSMS/send`
-   con el header `api-key`; el numero se manda con lada y sin el `+`.
-   Brevo no se usa para el correo: la rubrica exige Postfix propio.
+### SMS con Brevo
+
+Se activa con una API key de Brevo (*SMTP & API → API Keys*) y creditos de
+SMS comprados en la cuenta. En `/etc/dianova-pf/application.properties`:
+
+```properties
+dianova.notificaciones.brevo.habilitado=true
+dianova.notificaciones.brevo.api-key=xkeysib-...
+dianova.notificaciones.brevo.remitente=Dianova
+dianova.notificaciones.frontend-url=https://dianovaa.com
+dianova.auth.exponer-token-recuperacion=false
+dianova.auth.exponer-token-verificacion=false
+```
+
+El backend llama a `POST https://api.brevo.com/v3/transactionalSMS/send`
+con el header `api-key`; el numero se manda con lada y sin el `+`.
+Brevo no se usa para el correo: la rubrica exige Postfix propio.
+
+---
 
 ## Despliegue en el VPS
 
@@ -506,10 +727,21 @@ scp -r frontend/dist/* root@179.66.153.232:/var/www/dianova-pf/
 chmod -R a+rX /var/www/dianova-pf && systemctl restart dianova-pf
 ```
 
+Comprobar que todo responde:
+
+```bash
+systemctl status dianova-pf --no-pager      # servicio activo
+curl -s https://dianovaa.com/api/salud      # API detras de Nginx
+journalctl -u dianova-pf -n 50 --no-pager   # ultimas lineas del log
+```
+
+---
+
 ## Pendientes
 
 - [x] **Frontend** React + Vite: login, registro con verificacion, recuperar/restablecer, resumen, tareas, materias, calendario, mi perfil y usuarios por rol (ADMIN gestiona, DOCENTE consulta estudiantes).
 - [x] **VPS**: MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt en https://dianovaa.com.
 - [x] **Correo** con Postfix + OpenDKIM (SPF, DKIM y DMARC en PASS).
 - [ ] **SMS**: API key y creditos de Brevo en el VPS.
-- [ ] Enlace del prototipo de Figma.
+- [x] **Prototipo en Figma** con paleta y logotipo.
+- [ ] **PTR** de `179.66.153.232` apuntando a `dianovaa.com` (se cambia en el panel de Hostinger).
