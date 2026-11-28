@@ -58,6 +58,25 @@ export default function AppLayout() {
                 Calendario
               </NavLink>
             </li>
+            {/* El enlace solo aparece para los roles que pueden entrar. */}
+            {(usuario?.rol === 'ADMIN' || usuario?.rol === 'DOCENTE') && (
+              <li>
+                <NavLink
+                  to="/app/usuarios"
+                  className={({ isActive }) => `app-nav-link ${isActive ? 'activo' : ''}`}
+                >
+                  {usuario.rol === 'ADMIN' ? 'Usuarios' : 'Estudiantes'}
+                </NavLink>
+              </li>
+            )}
+            <li>
+              <NavLink
+                to="/app/perfil"
+                className={({ isActive }) => `app-nav-link ${isActive ? 'activo' : ''}`}
+              >
+                Mi perfil
+              </NavLink>
+            </li>
           </ul>
         </div>
 
@@ -69,7 +88,7 @@ export default function AppLayout() {
       <div className="app-main-area">
         <header className="app-topbar">
           <span style={{ fontWeight: 600, color: 'var(--marron-oscuro)' }}>
-            Panel estudiantil
+            {usuario?.rol === 'ADMIN' ? 'Panel de administración' : usuario?.rol === 'DOCENTE' ? 'Panel docente' : 'Panel estudiantil'}
           </span>
 
           <div className="app-usuario-box">
@@ -84,7 +103,7 @@ export default function AppLayout() {
               <div className="app-avatar">{iniciales}</div>
             )}
 
-            <div>
+            <div onClick={() => navigate('/app/perfil')} style={{ cursor: 'pointer' }} title="Mi perfil">
               <div style={{ fontWeight: 600 }}>{usuario?.nombreCompleto}</div>
               <div style={{ fontSize: '0.78rem', color: 'var(--texto-muted)' }}>
                 {usuario?.correo}

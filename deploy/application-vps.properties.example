@@ -1,0 +1,58 @@
+# =============================================================
+#  Dianova - configuracion de PRODUCCION (VPS)
+#  En el servidor se copia a /etc/dianova-pf/application.properties
+#  y los valores CAMBIAR_* se generan alli mismo con openssl.
+#  Nunca se sube con valores reales.
+# =============================================================
+
+spring.application.name=dianova-api
+server.port=8080
+server.address=127.0.0.1
+server.servlet.context-path=/api
+# Nginx termina el HTTPS y pasa las cabeceras X-Forwarded-*
+server.forward-headers-strategy=native
+
+# allowPublicKeyRetrieval: MySQL 8 (caching_sha2_password) sin SSL la necesita
+# para un usuario nuevo; es seguro porque la conexion es local.
+spring.datasource.url=jdbc:mysql://localhost:3306/dianova_pf?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Mexico_City&characterEncoding=utf8
+spring.datasource.username=dianova_pf
+spring.datasource.password=CAMBIAR_PASSWORD_BD
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+spring.jpa.hibernate.ddl-auto=validate
+spring.jpa.open-in-view=false
+spring.jpa.properties.hibernate.default_batch_fetch_size=50
+spring.jpa.show-sql=false
+
+spring.flyway.enabled=true
+spring.flyway.locations=classpath:db/migration
+
+spring.data.web.pageable.default-page-size=10
+spring.data.web.pageable.max-page-size=50
+
+dianova.jwt.secreto=CAMBIAR_SECRETO_JWT
+dianova.jwt.expiracion-minutos=120
+dianova.jwt.emisor=dianova
+
+dianova.auth.minutos-token-recuperacion=30
+# Pasan a false cuando el correo (Postfix) y el SMS (Brevo) esten encendidos.
+dianova.auth.exponer-token-recuperacion=true
+dianova.auth.exponer-token-verificacion=true
+
+dianova.cors.origenes=https://dianovaa.com,https://www.dianovaa.com
+
+dianova.notificaciones.frontend-url=https://dianovaa.com
+
+# Correo: Postfix del propio VPS (paso de correo)
+dianova.notificaciones.correo.habilitado=false
+dianova.notificaciones.correo.remitente=no-reply@dianovaa.com
+dianova.notificaciones.correo.nombre-remitente=Dianova
+spring.mail.host=localhost
+spring.mail.port=25
+spring.mail.properties.mail.smtp.auth=false
+spring.mail.properties.mail.smtp.starttls.enable=false
+
+# SMS: Brevo (paso de SMS)
+dianova.notificaciones.brevo.habilitado=false
+dianova.notificaciones.brevo.api-key=CAMBIAR_API_KEY_DE_BREVO
+dianova.notificaciones.brevo.remitente=Dianova

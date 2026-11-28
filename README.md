@@ -5,7 +5,14 @@ Organizador academico: un estudiante registra sus **materias**, da de alta sus
 ve todo en un **calendario** que lee las fechas de entrega. Tres niveles de
 acceso: administrador, docente y estudiante.
 
-Este repositorio contiene **la base de datos y el backend**; el frontend (React) se integra en `frontend/`.
+| | |
+|---|---|
+| Proyecto desplegado (HTTPS) | **[https://dianovaa.com](https://dianovaa.com)** |
+| URL base de la API | **`https://dianovaa.com/api`** (salud: [`GET /api/salud`](https://dianovaa.com/api/salud)) |
+| Tablero de GitHub Projects | [Proyecto Final Dianova](https://github.com/users/HannHanna/projects/3) |
+| Prototipo en Figma | *(enlace pendiente)* |
+
+El repositorio tiene la base de datos y el backend (`backend/`), el frontend en React (`frontend/`), la coleccion de Bruno (`bruno/`) y los archivos de despliegue (`deploy/`).
 
 ## Tecnologias
 
@@ -435,22 +442,33 @@ Flujo completo, como en cualquier pagina web:
   registra como `SIMULADO` y no sale: asi se desarrolla en local sin
   credenciales.
 
-### Encenderlo en el VPS
+### Correo en el VPS (Postfix + OpenDKIM)
 
-1. **Correo** — Postfix en el propio VPS, sin SendGrid ni Mailgun:
-   ```bash
-   sudo apt install postfix opendkim opendkim-tools    # "Internet Site", dominio del proyecto
-   ```
-   DNS del dominio: registro **SPF** `v=spf1 ip4:<IP_DEL_VPS> -all`, registro
-   **DKIM** con la llave publica que genera `opendkim-genkey`, y un registro
-   PTR (DNS inverso) apuntando al dominio. Despues, en `application.properties`:
-   ```properties
-   dianova.notificaciones.correo.habilitado=true
-   dianova.notificaciones.correo.remitente=no-reply@<dominio>
-   spring.mail.host=localhost
-   spring.mail.port=25
-   ```
-2. **SMS** — con una API key de Brevo (*SMTP & API → API Keys*) y creditos de
+Postfix en el propio VPS, sin SendGrid ni Mailgun. Solo envia y escucha en
+`127.0.0.1` (`inet_interfaces = loopback-only`): nadie de fuera puede usarlo
+para mandar correo. OpenDKIM firma cada mensaje como milter en
+`inet:8891@localhost`.
+
+```bash
+apt install postfix opendkim opendkim-tools          # "Internet Site", dianovaa.com
+postconf -e "myhostname = dianovaa.com" "inet_interfaces = loopback-only" "inet_protocols = ipv4" \
+  "smtpd_milters = inet:localhost:8891" "non_smtpd_milters = inet:localhost:8891" "milter_default_action = accept"
+opendkim-genkey -b 2048 -d dianovaa.com -D /etc/opendkim/keys/dianovaa.com -s mail
+```
+
+Registros DNS de `dianovaa.com`:
+
+| Tipo | Nombre | Valor |
+|---|---|---|
+| TXT | `@` | `v=spf1 ip4:179.66.153.232 -all` |
+| TXT | `mail._domainkey` | `v=DKIM1; h=sha256; k=rsa; p=...` (llave publica de `mail.txt`) |
+| TXT | `_dmarc` | `v=DMARC1; p=none; adkim=r; aspf=r` |
+| PTR | `179.66.153.232` | `dianovaa.com` |
+
+Comprobado con un correo real: Gmail reporta **SPF PASS, DKIM PASS (dianovaa.com) y DMARC PASS**,
+y el correo de verificacion del registro llega a la bandeja de entrada.
+
+1. **SMS** — con una API key de Brevo (*SMTP & API → API Keys*) y creditos de
    SMS comprados en la cuenta:
    ```properties
    dianova.notificaciones.brevo.habilitado=true
@@ -464,8 +482,34 @@ Flujo completo, como en cualquier pagina web:
    con el header `api-key`; el numero se manda con lada y sin el `+`.
    Brevo no se usa para el correo: la rubrica exige Postfix propio.
 
+## Despliegue en el VPS
+
+VPS Ubuntu 24.04 con Java 21, MySQL 8, Nginx y Certbot. Los archivos estan en `deploy/`:
+
+| Pieza | Donde vive en el VPS |
+|---|---|
+| Backend: `dianova-api.jar` como servicio [`dianova-pf.service`](deploy/dianova-pf.service) | `/opt/dianova-pf`, escucha solo en `127.0.0.1:8080` |
+| Configuracion real (a partir de [`application-vps.properties.example`](deploy/application-vps.properties.example)) | `/etc/dianova-pf/application.properties`, permisos `640`; la contrasena de la BD y el secreto JWT se generan en el servidor con `openssl` |
+| Frontend: build estatico de Vite (`VITE_API_URL=/api npm run build`) | `/var/www/dianova-pf` |
+| Nginx con HTTPS de Let's Encrypt ([`nginx-dianova-pf.conf`](deploy/nginx-dianova-pf.conf)) | sirve el frontend y pasa `/api/` al JAR |
+| Base de datos `dianova_pf` con su propio usuario | MySQL local; Flyway crea las tablas al arrancar |
+
+Actualizar una version:
+
+```bash
+# en la maquina de desarrollo
+mvn -f backend/pom.xml package -DskipTests
+(cd frontend && VITE_API_URL=/api npm run build)
+scp backend/target/dianova-api.jar root@179.66.153.232:/opt/dianova-pf/
+scp -r frontend/dist/* root@179.66.153.232:/var/www/dianova-pf/
+# en el VPS
+chmod -R a+rX /var/www/dianova-pf && systemctl restart dianova-pf
+```
+
 ## Pendientes
 
-- [ ] **Frontend** React + Vite: ya tiene login, registro, verificacion de correo, recuperar y restablecer contrasena; faltan pantallas por terminar.
-- [ ] **VPS**: Postfix con SPF/DKIM, API key de Brevo, MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt.
-- [ ] Enlaces del README: prototipo de Figma, tablero de GitHub Projects y URL del proyecto desplegado.
+- [x] **Frontend** React + Vite: login, registro con verificacion, recuperar/restablecer, resumen, tareas, materias, calendario, mi perfil y usuarios por rol (ADMIN gestiona, DOCENTE consulta estudiantes).
+- [x] **VPS**: MySQL, el JAR con systemd, el build estatico con Nginx y HTTPS con Let's Encrypt en https://dianovaa.com.
+- [x] **Correo** con Postfix + OpenDKIM (SPF, DKIM y DMARC en PASS).
+- [ ] **SMS**: API key y creditos de Brevo en el VPS.
+- [ ] Enlace del prototipo de Figma.

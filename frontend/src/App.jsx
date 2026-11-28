@@ -12,6 +12,8 @@ import ResumenPage from './pages/ResumenPage';
 import TareasPage from './pages/TareasPage';
 import MateriasPage from './pages/MateriasPage';
 import CalendarioPage from './pages/CalendarioPage';
+import PerfilPage from './pages/PerfilPage';
+import UsuariosPage from './pages/UsuariosPage';
 
 export default function App() {
   return (
@@ -38,6 +40,16 @@ export default function App() {
             <Route path="tareas" element={<TareasPage />} />
             <Route path="materias" element={<MateriasPage />} />
             <Route path="calendario" element={<CalendarioPage />} />
+            <Route path="perfil" element={<PerfilPage />} />
+            {/* Solo ADMIN (gestiona) y DOCENTE (consulta estudiantes). */}
+            <Route
+              path="usuarios"
+              element={
+                <ProtectedRoute rolesPermitidos={['ADMIN', 'DOCENTE']}>
+                  <UsuariosPage />
+                </ProtectedRoute>
+              }
+            />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

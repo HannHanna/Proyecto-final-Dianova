@@ -77,6 +77,7 @@ export function AuthProvider({ children }) {
         registro,
         logout,
         setUsuario,
+        guardarSesion,
       }}
     >
       {children}

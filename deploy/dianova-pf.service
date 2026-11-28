@@ -1,0 +1,19 @@
+# Servicio systemd del backend. Va en /etc/systemd/system/dianova-pf.service
+# spring.config.location: solo se lee la configuracion del servidor
+# (/etc/dianova-pf), nunca la que pudiera venir dentro del JAR.
+[Unit]
+Description=Dianova PF API (Spring Boot)
+After=network.target mysql.service
+Requires=mysql.service
+
+[Service]
+User=dianova-pf
+Group=dianova-pf
+WorkingDirectory=/opt/dianova-pf
+ExecStart=/usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xms256m -Xmx512m -jar /opt/dianova-pf/dianova-api.jar --spring.config.location=file:/etc/dianova-pf/application.properties
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
