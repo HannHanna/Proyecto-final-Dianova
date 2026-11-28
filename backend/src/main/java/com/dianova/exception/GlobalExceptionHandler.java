@@ -42,7 +42,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorApi> validacion(MethodArgumentNotValidException ex,
-                                               HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         List<Map<String, String>> detalles = new ArrayList<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
             Map<String, String> detalle = new LinkedHashMap<>();
@@ -62,7 +62,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorApi> violaciones(ConstraintViolationException ex,
-                                                HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         List<Map<String, String>> detalles = new ArrayList<>();
         for (ConstraintViolation<?> violacion : ex.getConstraintViolations()) {
             Map<String, String> detalle = new LinkedHashMap<>();
@@ -88,23 +88,23 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorApi> credenciales(BadCredentialsException ex,
-                                                 HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         return respuesta(HttpStatus.UNAUTHORIZED, "Correo o contrasena incorrectos", peticion, null);
     }
 
     @ExceptionHandler(DisabledException.class)
     public ResponseEntity<ErrorApi> desactivada(DisabledException ex,
-                                                HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         return respuesta(HttpStatus.UNAUTHORIZED, "La cuenta esta desactivada", peticion, null);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorApi> noAutenticado(AuthenticationException ex,
-                                                  HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         return respuesta(HttpStatus.UNAUTHORIZED, "No autenticado", peticion, null);
     }
 
-    @ExceptionHandler({AccessDeniedException.class, AccesoDenegadoException.class})
+    @ExceptionHandler({ AccessDeniedException.class, AccesoDenegadoException.class })
     public ResponseEntity<ErrorApi> denegado(Exception ex, HttpServletRequest peticion) {
         return respuesta(HttpStatus.FORBIDDEN,
                 ex.getMessage() == null ? "Acceso denegado" : ex.getMessage(), peticion, null);
@@ -112,8 +112,8 @@ public class GlobalExceptionHandler {
 
     // ---------------- 404 ----------------
 
-    @ExceptionHandler({RecursoNoEncontradoException.class, NoHandlerFoundException.class,
-            NoResourceFoundException.class})
+    @ExceptionHandler({ RecursoNoEncontradoException.class, NoHandlerFoundException.class,
+            NoResourceFoundException.class })
     public ResponseEntity<ErrorApi> noEncontrado(Exception ex, HttpServletRequest peticion) {
         return respuesta(HttpStatus.NOT_FOUND,
                 ex instanceof RecursoNoEncontradoException ? ex.getMessage() : "Ruta no encontrada",
@@ -124,14 +124,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorApi> metodo(HttpRequestMethodNotSupportedException ex,
-                                           HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         return respuesta(HttpStatus.METHOD_NOT_ALLOWED,
                 "El metodo " + ex.getMethod() + " no esta permitido en esta ruta", peticion, null);
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorApi> tipoContenido(HttpMediaTypeNotSupportedException ex,
-                                                  HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         return respuesta(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                 "El cuerpo debe enviarse como application/json", peticion, null);
     }
@@ -152,13 +152,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorApi> integridad(DataIntegrityViolationException ex,
-                                               HttpServletRequest peticion) {
+            HttpServletRequest peticion) {
         log.warn("Violacion de integridad en {}: {}", peticion.getRequestURI(), ex.getMostSpecificCause().getMessage());
         return respuesta(HttpStatus.UNPROCESSABLE_ENTITY,
                 "La operacion rompe una restriccion de la base de datos", peticion, null);
     }
-
-    // ---------------- 500 ----------------
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorApi> inesperado(Exception ex, HttpServletRequest peticion) {
@@ -168,8 +166,8 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ErrorApi> respuesta(HttpStatus estado, String mensaje,
-                                               HttpServletRequest peticion,
-                                               List<Map<String, String>> detalles) {
+            HttpServletRequest peticion,
+            List<Map<String, String>> detalles) {
         ErrorApi cuerpo = detalles == null
                 ? ErrorApi.de(estado.value(), estado.getReasonPhrase(), mensaje, peticion.getRequestURI())
                 : ErrorApi.conDetalles(estado.value(), estado.getReasonPhrase(), mensaje,
